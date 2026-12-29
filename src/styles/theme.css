@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+/*
+ * Node v2 design tokens.
+ * Dark (navy) is the default; add the `light` class on <html> for light mode.
+ * Values come from the v1 palette (index.css) so existing screens still match.
+ */
+
+:root {
+  --background: #06091A;
+  --sidebar: #090D1F;
+  --card: #0D1228;
+  --muted: #131B32;
+  --border: #172038;
+  --input: #2A3658;
+  --foreground: #DDE5F5;
+  --muted-foreground: #A9B4C8;
+  --subtle-foreground: #8B97AD;
+  --primary: #3B8EF0;
+  --primary-foreground: #06091A;
+  --success: #3EE0B8;
+  --success-muted: #0E2A26;
+  --warning: #FFB547;
+  --danger: #FF8FA6;
+  --danger-muted: #3A1420;
+  --goal-saa: #D4CBFF;
+  --goal-saa-bg: #2C2466;
+  --goal-sqld: #3EE0B8;
+  --goal-sqld-bg: #0E2A26;
+  --goal-toeic: #FFD58A;
+  --goal-toeic-bg: #4A3510;
+  --goal-node: #BBD6FF;
+  --goal-node-bg: #1A3A6B;
+  --radius: 14px;
+}
+
+.light {
+  color-scheme: light;
+  --background: #F6F7FB;
+  --sidebar: #FFFFFF;
+  --card: #FFFFFF;
+  --muted: #EEF1F7;
+  --border: #E3E6EF;
+  --input: #C9CEDA;
+  --foreground: #1C2233;
+  --muted-foreground: #4A5368;
+  --subtle-foreground: #5A6378;
+  --primary: #1F5FC2;
+  --primary-foreground: #FFFFFF;
+  --success: #00664F;
+  --success-muted: #D9F2EA;
+  --warning: #8A4B00;
+  --danger: #A3123A;
+  --danger-muted: #FBE3EA;
+  --goal-saa: #4A2FB8;
+  --goal-saa-bg: #E8E3FB;
+  --goal-sqld: #00664F;
+  --goal-sqld-bg: #D9F2EA;
+  --goal-toeic: #8A4B00;
+  --goal-toeic-bg: #FBEBD3;
+  --goal-node: #174A9C;
+  --goal-node-bg: #DCE8FB;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-sidebar: var(--sidebar);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-success: var(--success);
+  --color-success-muted: var(--success-muted);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-danger-muted: var(--danger-muted);
+  --color-goal-saa: var(--goal-saa);
+  --color-goal-saa-bg: var(--goal-saa-bg);
+  --color-goal-sqld: var(--goal-sqld);
+  --color-goal-sqld-bg: var(--goal-sqld-bg);
+  --color-goal-toeic: var(--goal-toeic);
+  --color-goal-toeic-bg: var(--goal-toeic-bg);
+  --color-goal-node: var(--goal-node);
+  --color-goal-node-bg: var(--goal-node-bg);
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 4px);
+  --font-sans: "Noto Sans KR", system-ui, sans-serif;
+  --font-heading: "Space Grotesk", "Noto Sans KR", sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", monospace;
+}
