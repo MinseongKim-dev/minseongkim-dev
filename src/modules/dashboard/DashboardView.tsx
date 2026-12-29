@@ -11,6 +11,7 @@ import { useFinanceStore } from '../../shared/stores/finance.store';
 import { useHealthStore } from '../../shared/stores/health.store';
 import { useLearningStore } from '../../shared/stores/learning.store';
 import { useRelationshipsStore } from '../../shared/stores/relationships.store';
+import { isViewEnabled } from '../../shared/features';
 import { useBriefingStore, type SpecialistBriefMeta } from '../../shared/stores/briefing.store';
 
 const C = {
@@ -264,7 +265,7 @@ export function DashboardView() {
 
   // Alert bar
   const alertItem: { msg: string; view: ViewId } | null =
-    daysSinceWorkout >= 3
+    isViewEnabled('health') && daysSinceWorkout >= 3
       ? {
           msg: daysSinceWorkout === Infinity
             ? '건강: 운동 기록이 없어요. 오늘 20분 산책을 일정에 잡아드릴까요?'
@@ -280,7 +281,7 @@ export function DashboardView() {
 
   // Cross-specialist signals from AI
   const activeAlerts = (Object.entries(specialistMeta) as [string, SpecialistBriefMeta][])
-    .filter(([, meta]) => meta.alertLevel !== 'none')
+    .filter(([viewId, meta]) => isViewEnabled(viewId as ViewId) && meta.alertLevel !== 'none')
     .sort(([, a], [, b]) => (LEVEL_ORDER[a.alertLevel] ?? 3) - (LEVEL_ORDER[b.alertLevel] ?? 3));
 
   const specialistAlertsPanel = activeAlerts.length > 0 ? (
@@ -487,7 +488,7 @@ export function DashboardView() {
 
       {/* Domain grid */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 10 }}>
-        {DOMAIN_CARDS.map((card) => (
+        {DOMAIN_CARDS.filter((card) => isViewEnabled(card.id)).map((card) => (
           <DomainCard key={card.id} card={card} onClick={() => setView(card.id)} />
         ))}
       </div>
@@ -565,40 +566,41 @@ export function DashboardView() {
             )}
           </div>
 
-          {/* 이번 달 재정 */}
-          <div style={{ background: C.bg2, border: `1px solid ${C.b1}`, borderRadius: 12, padding: '14px 16px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                <DollarSign size={13} color={C.amber} />
-                <span style={{ color: C.t1, fontSize: 11, fontWeight: 600, letterSpacing: '0.5px', textTransform: 'uppercase' }}>이번 달 재정</span>
+          {isViewEnabled('finance') && (
+            <div style={{ background: C.bg2, border: `1px solid ${C.b1}`, borderRadius: 12, padding: '14px 16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                  <DollarSign size={13} color={C.amber} />
+                  <span style={{ color: C.t1, fontSize: 11, fontWeight: 600, letterSpacing: '0.5px', textTransform: 'uppercase' }}>이번 달 재정</span>
+                </div>
+                <button onClick={() => setView('finance')} style={{ color: C.amber, fontSize: 11, cursor: 'pointer', fontFamily: font }}>전체 →</button>
               </div>
-              <button onClick={() => setView('finance')} style={{ color: C.amber, fontSize: 11, cursor: 'pointer', fontFamily: font }}>전체 →</button>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ color: C.t1, fontSize: 12 }}>수입</span>
+                  <span style={{ color: C.teal, fontSize: 13, fontWeight: 600, fontFamily: mono }}>
+                    {monthBudget > 0 ? `+${monthBudget.toLocaleString()}원` : '0원'}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ color: C.t1, fontSize: 12 }}>지출</span>
+                  <span style={{ color: monthExpense > 0 ? C.rose : C.t1, fontSize: 13, fontWeight: 600, fontFamily: mono }}>
+                    {monthExpense > 0 ? `-${monthExpense.toLocaleString()}원` : '0원'}
+                  </span>
+                </div>
+                <div style={{ height: 1, background: C.b1, margin: '2px 0' }} />
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ color: C.t1, fontSize: 12 }}>순수익</span>
+                  <span style={{
+                    fontSize: 13, fontWeight: 700, fontFamily: mono,
+                    color: monthBudget - monthExpense >= 0 ? C.teal : C.rose,
+                  }}>
+                    {(monthBudget - monthExpense).toLocaleString()}원
+                  </span>
+                </div>
+              </div>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ color: C.t1, fontSize: 12 }}>수입</span>
-                <span style={{ color: C.teal, fontSize: 13, fontWeight: 600, fontFamily: mono }}>
-                  {monthBudget > 0 ? `+${monthBudget.toLocaleString()}원` : '0원'}
-                </span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ color: C.t1, fontSize: 12 }}>지출</span>
-                <span style={{ color: monthExpense > 0 ? C.rose : C.t1, fontSize: 13, fontWeight: 600, fontFamily: mono }}>
-                  {monthExpense > 0 ? `-${monthExpense.toLocaleString()}원` : '0원'}
-                </span>
-              </div>
-              <div style={{ height: 1, background: C.b1, margin: '2px 0' }} />
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ color: C.t1, fontSize: 12 }}>순수익</span>
-                <span style={{
-                  fontSize: 13, fontWeight: 700, fontFamily: mono,
-                  color: monthBudget - monthExpense >= 0 ? C.teal : C.rose,
-                }}>
-                  {(monthBudget - monthExpense).toLocaleString()}원
-                </span>
-              </div>
-            </div>
-          </div>
+          )}
 
         </div>
       )}

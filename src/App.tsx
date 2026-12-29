@@ -10,6 +10,7 @@ import { WeeklyReview } from './shared/components/WeeklyReview';
 import { SpecialistBanner } from './shared/components/SpecialistBanner';
 import { useAppStore } from './shared/stores/app.store';
 import { useWindowSize } from './shared/hooks/useWindowSize';
+import { isViewEnabled } from './shared/features';
 
 const DashboardView     = lazy(() => import('./modules/dashboard/DashboardView').then((m) => ({ default: m.DashboardView })));
 const TasksView         = lazy(() => import('./modules/tasks/TasksView').then((m) => ({ default: m.TasksView })));
@@ -21,7 +22,9 @@ const LearningView      = lazy(() => import('./modules/learning/LearningView').t
 const RelationshipsView = lazy(() => import('./modules/relationships/RelationshipsView').then((m) => ({ default: m.RelationshipsView })));
 
 function NodeApp() {
-  const { view, chatOpen } = useAppStore();
+  const { view: selectedView, chatOpen } = useAppStore();
+  // 숨긴 화면(features.ts)으로 들어오면 대시보드를 보여 준다.
+  const view = isViewEnabled(selectedView) ? selectedView : 'dashboard';
   const { isMobile } = useWindowSize();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [weeklyReviewOpen, setWeeklyReviewOpen] = useState(false);

@@ -1,5 +1,7 @@
 # PLANNING.md — minseongkim-dev 개발 계획
 
+> **2026-12 업데이트:** 이 문서는 v1(AWS SAM) 기준 계획입니다. 실제 배포 구조와 v2 방향은 README.md와 docs/adr를 보세요.
+
 > Claude Code용 참고 문서. 구현 중 PRD/TRD와 함께 사용.
 
 ---
