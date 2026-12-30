@@ -103,6 +103,39 @@
   --font-mono: "JetBrains Mono", "Fira Code", monospace;
 }
 
+/*
+ * v1 screens (plan, goals, career, tasks, chat panel) read these neutral
+ * colours through var(--bg*), var(--b*) and var(--t*). Dark values follow the
+ * v2 near-black palette; light values make those screens readable in light mode.
+ * Accent colours stay hard-coded in each screen because they are mixed with
+ * alpha suffixes.
+ */
+:root {
+  --bg0: #0B0B0C;
+  --bg1: #111113;
+  --bg2: #131315;
+  --bg3: #1B1B1E;
+  --b0: rgba(255, 255, 255, 0.04);
+  --b1: rgba(255, 255, 255, 0.08);
+  --b2: rgba(255, 255, 255, 0.16);
+  --t0: #EDEDEF;
+  --t1: #8A8A92;
+  --t2: #4A4A52;
+}
+
+.light {
+  --bg0: #F7F7F8;
+  --bg1: #FFFFFF;
+  --bg2: #FFFFFF;
+  --bg3: #EFEFF1;
+  --b0: rgba(0, 0, 0, 0.05);
+  --b1: rgba(0, 0, 0, 0.1);
+  --b2: rgba(0, 0, 0, 0.18);
+  --t0: #141416;
+  --t1: #5E5E68;
+  --t2: #A1A1A8;
+}
+
 /* Faint square grid used behind hero banners and media cards. */
 .bg-grid {
   background-color: var(--hero);

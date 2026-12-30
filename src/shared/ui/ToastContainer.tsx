@@ -10,7 +10,7 @@ if (typeof document !== 'undefined' && !document.getElementById('node-toast-anim
 }
 
 const C = {
-  bg2: '#0D1228', t0: '#DDE5F5', t1: '#556070',
+  bg2: 'var(--bg2)', t0: 'var(--t0)', t1: 'var(--t1)',
   blue: '#3B8EF0', teal: '#00CCA0', rose: '#F05472',
 };
 const font = '"Space Grotesk", system-ui, sans-serif';

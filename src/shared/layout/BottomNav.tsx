@@ -9,9 +9,9 @@ import { useWindowSize } from '../hooks/useWindowSize';
 import { useTasksStore } from '../stores/tasks.store';
 
 const C = {
-  bg0: '#06091A', bg1: '#090D1F',
-  b0: 'rgba(255,255,255,0.04)', b1: 'rgba(255,255,255,0.08)',
-  t0: '#DDE5F5', t1: '#556070',
+  bg0: 'var(--bg0)', bg1: 'var(--bg1)',
+  b0: 'var(--b0)', b1: 'var(--b1)',
+  t0: 'var(--t0)', t1: 'var(--t1)',
   blue: '#3B8EF0', violet: '#7C5CF0', teal: '#00CCA0',
   amber: '#EFA020', rose: '#F05472', sky: '#58AEFF',
 };
