@@ -1,9 +1,10 @@
 import { create } from 'zustand';
 import { api } from '../api/client';
 import type { ViewId } from './app.store';
+import { localDate } from '@/lib/time';
 
 export interface BriefingHighlight {
-  type: 'schedule' | 'task' | 'finance' | 'health' | 'career';
+  type: 'schedule' | 'task' | 'deadline' | 'project' | 'finance' | 'health' | 'career';
   message: string;
   priority: 'high' | 'medium' | 'low';
 }
@@ -69,7 +70,8 @@ export const useBriefingStore = create<BriefingStore>((set) => ({
         .filter((i) => i.type === 'daily_briefing')
         .sort((a, b) => b.date.localeCompare(a.date));
 
-      const today = new Date().toISOString().split('T')[0];
+      // The briefing is dated in Korean time, like the browser.
+      const today = localDate();
       const specialistInsights: Partial<Record<ViewId, string>> = {};
       const specialistMeta: Partial<Record<ViewId, SpecialistBriefMeta>> = {};
 

@@ -10,6 +10,7 @@ import { useTasksStore, type Priority, type Task } from '@/shared/stores/tasks.s
 import { useEventsStore } from '@/shared/stores/events.store';
 import { useDeadlinesStore } from '@/shared/stores/deadlines.store';
 import { DeadlineTimeline } from '@/shared/ui/DeadlineTimeline';
+import { MorningBriefing } from '@/shared/ui/MorningBriefing';
 import { useTimelineItems } from '@/shared/hooks/useTimelineItems';
 
 const DAY_START = 9;
@@ -233,6 +234,8 @@ export function TodayPage() {
           </Button>
         </div>
       )}
+
+      <MorningBriefing />
 
       <section aria-label="오늘 블록" className="flex flex-col gap-5">
         <SectionHead eyebrow="TODAY BLOCKS" title="오늘 블록" link={{ label: '주간 플랜', to: '/app/plan' }} />
