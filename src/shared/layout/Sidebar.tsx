@@ -9,6 +9,7 @@ import { useFinanceStore } from '../stores/finance.store';
 import { useHealthStore } from '../stores/health.store';
 import { useWindowSize } from '../hooks/useWindowSize';
 import { useAuth } from '../../contexts/useAuth';
+import { isViewEnabled } from '../features';
 
 const C = {
   bg1: '#090D1F', bg2: '#0D1228', bg3: '#131B32',
@@ -139,7 +140,7 @@ export function Sidebar({
 
         {/* Nav */}
         <nav style={{ flex: 1, padding: '10px 8px', display: 'flex', flexDirection: 'column', gap: 1 }}>
-          {NAV.map(({ id, label, Icon, color }) => {
+          {NAV.filter((n) => isViewEnabled(n.id)).map(({ id, label, Icon, color }) => {
             const active = view === id;
             return (
               <button key={id} onClick={() => handleNav(id)} style={{

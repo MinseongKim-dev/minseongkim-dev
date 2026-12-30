@@ -1,196 +1,112 @@
-# Node — AI 라이프 매니저
+# Node — 개인 플래너·챗봇 (v2 진행 중)
 
-일정·할 일·재정·건강·학습·커리어·인간관계를 하나의 AI로 통합 관리하는 개인 생산성 플랫폼입니다.
+내 프로젝트, 학업, 자격증, 커리어를 한곳에서 보고 주간 계획을 세우도록 돕는 개인용 앱입니다.
+로그인하지 않으면 공개 포트폴리오 페이지가, 로그인하면 개인 대시보드가 보입니다.
+
+> v1은 7개 생활 도메인(일정·할 일·재정·건강·학습·커리어·관계)을 직접 입력하는 앱이었습니다.
+> v2는 범위를 좁혀 GitHub·Vercel·Notion 데이터를 자동으로 모으는 방향으로 다시 설계 중입니다.
+> 재정·건강·관계 화면은 `src/shared/features.ts`에서 숨겨 두었고, 코드는 그대로 있습니다.
 
 ---
 
-## 기술 스택
+## 실제로 돌아가는 구조 (2026-12 기준)
 
 | 레이어 | 기술 |
 |--------|------|
-| 프론트엔드 | React 19 + TypeScript + Vite |
-| 상태 관리 | Zustand |
-| 라우팅 | React Router v7 |
-| 스타일링 | CSS Modules |
-| 차트 | Recharts + D3.js |
-| 인증 | Amazon Cognito (aws-amplify) |
-| API | AWS API Gateway HTTP API |
-| 백엔드 | Python 3.12 Lambda (AWS SAM) |
-| 데이터베이스 | Amazon DynamoDB (Single Table) |
-| AI | Amazon Bedrock — Claude Sonnet |
-| 호스팅 | CloudFront + S3 |
-| IaC | AWS SAM |
+| 프론트엔드 | React 19 + TypeScript + Vite, Zustand, CSS Modules, Recharts + D3.js |
+| 호스팅 | Vercel (GitHub 연동 자동 배포, 도메인 minseongkim.me) |
+| 인증 | Supabase Auth |
+| 데이터베이스 | Supabase Postgres (`records`, `messages` 테이블, RLS로 사용자별 격리) |
+| API | Supabase Edge Functions (Deno): `crud`, `ai-chat`, `career-coach`, `proactive` |
+| AI | Groq API (`llama-3.3-70b-versatile`) |
+| 스케줄 | GitHub Actions cron, 매일 07:00 KST에 `proactive`(아침 브리핑) 호출 |
+| CI | GitHub Actions: PR마다 타입 체크, 린트, 빌드 |
+
+```
+브라우저 (React SPA, Vercel)
+   │  Supabase Auth 토큰
+   ▼
+Supabase Edge Functions ── Groq API
+   │
+   ▼
+Supabase Postgres (RLS)
+   ▲
+GitHub Actions cron (07:00 KST) → proactive
+```
+
+`infrastructure/`의 AWS SAM 템플릿(Lambda, DynamoDB, Cognito, Bedrock)은 v1 초기 설계입니다.
+지금 배포된 앱은 이 템플릿을 쓰지 않습니다. v2 4단계에서 수집기를 AWS로 옮길 때 다시 다룹니다.
+결정 이유는 [docs/adr](docs/adr)에 있습니다.
 
 ---
 
 ## 프로젝트 구조
 
 ```
-.
-├── src/                          # 프론트엔드 소스
-│   ├── app/                      # 라우터, 루트 컴포넌트, 프로바이더
-│   ├── modules/                  # 도메인 모듈 (schedule, tasks, finance, health, learning, career, relationships)
-│   ├── ai/                       # AI 서비스 레이어 (prompts, proactive triggers)
-│   ├── shared/                   # 공유 컴포넌트 / 훅 / 유틸
-│   └── styles/                   # 글로벌 CSS, 디자인 토큰
-│
-├── backend/                      # Lambda 함수 소스
-│   ├── handlers/                 # 4개 Lambda 핸들러
-│   │   ├── ai_handler.py         # AI 채팅 (POST /ai/chat)
-│   │   ├── crud_handler.py       # 범용 CRUD (GET/POST/PUT/DELETE /{domain})
-│   │   ├── proactive_handler.py  # 일일 브리핑 (EventBridge 07:00 KST)
-│   │   └── career_coach_handler.py # AI 커리어 코치 5단계 파이프라인
-│   ├── repositories/             # DynamoDB Single Table 접근 계층
-│   │   ├── base_repo.py          # BaseRepository (put/get/query/delete)
-│   │   └── __init__.py           # get_repository() 팩토리
-│   ├── prompts/                  # Bedrock 시스템 프롬프트
-│   │   ├── system.py             # 범용 AI 어시스턴트 프롬프트
-│   │   └── career_coach.py       # 커리어 코치 전용 프롬프트
-│   ├── utils/
-│   │   ├── cost_guard.py         # Bedrock 월 예산 추적 ($10/월)
-│   │   └── response.py           # Lambda 응답 헬퍼
-│   ├── tests/                    # pytest 단위 테스트
-│   └── requirements.txt
-│
-├── infrastructure/
-│   ├── template.yaml             # AWS SAM 템플릿
-│   └── samconfig.toml            # SAM 배포 설정
-│
-└── .github/workflows/deploy.yml  # CI/CD 파이프라인
+src/
+├── App.tsx                 # 로그인 후 앱 셸 (사이드바, 화면 전환)
+├── components/Auth/        # 로그인·회원가입, AuthGuard (비로그인 시 포트폴리오)
+├── pages/portfolio/        # 공개 포트폴리오 페이지
+├── modules/                # 화면별 뷰 (dashboard, schedule, tasks, learning, career, ...)
+├── shared/
+│   ├── api/client.ts       # Edge Function 호출 (Supabase 토큰 첨부)
+│   ├── features.ts         # 숨긴 화면 목록
+│   ├── stores/             # Zustand 스토어
+│   └── layout/, ui/, components/
+supabase/
+├── functions/              # Edge Functions 4개
+└── migrations/             # DB 스키마
+docs/adr/                   # 설계 결정 기록
+infrastructure/             # (v1) AWS SAM 템플릿, 현재 미사용
 ```
 
 ---
 
-## 로컬 개발 환경 설정
+## 로컬 실행
 
-### 사전 요구사항
-
-- Node.js 20+
-- Python 3.12+
-- AWS CLI + AWS SAM CLI
-- AWS 계정 (Cognito, DynamoDB, Bedrock, Lambda, S3, CloudFront)
-
-### 프론트엔드
+사전 요구사항: Node.js 20+, Supabase CLI(함수를 로컬에서 돌릴 때)
 
 ```bash
 npm install
-cp .env.example .env.local
-# .env.local에 배포 후 받은 값 입력
+cp .env.example .env.local   # VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY 입력
 npm run dev
 ```
 
-### 백엔드 로컬 실행
+검사:
 
 ```bash
-cd infrastructure
-sam build
-sam local start-api --env-vars env.json
-```
-
-`env.json` 예시:
-```json
-{
-  "AiChatFunction": {
-    "TABLE_NAME": "node-main-dev",
-    "BEDROCK_MODEL_ID": "anthropic.claude-sonnet-4-20250514",
-    "BEDROCK_REGION": "us-east-1",
-    "MONTHLY_AI_BUDGET": "10.0"
-  }
-}
-```
-
----
-
-## AWS 배포
-
-### 최초 배포
-
-```bash
-cd infrastructure
-sam build
-sam deploy --guided
-```
-
-배포 완료 후 Outputs에서 다음 값을 `.env.local`에 입력하세요:
-
-| Output Key | .env.local 변수 |
-|------------|----------------|
-| `ApiUrl` | `VITE_API_URL` |
-| `UserPoolId` | `VITE_COGNITO_USER_POOL_ID` |
-| `UserPoolClientId` | `VITE_COGNITO_CLIENT_ID` |
-
-### 프론트엔드 빌드 & S3 업로드
-
-```bash
+npm run typecheck
+npm run lint
 npm run build
-aws s3 sync dist/ s3://<FrontendBucketName> --delete
-aws cloudfront create-invalidation --distribution-id <CF_DIST_ID> --paths "/*"
 ```
 
-### CloudFront → API Gateway 프록시 활성화 (선택)
-
-최초 배포 후 `ApiDomainName` 출력값을 `ApiDomainName` 파라미터로 설정하여 재배포:
+Edge Function 배포(보통은 `main` 푸시 시 GitHub Actions가 실행):
 
 ```bash
-sam deploy --parameter-overrides ApiDomainName=<ApiDomainName 출력값>
+supabase functions deploy crud --project-ref <PROJECT_REF>
 ```
 
 ---
 
-## GitHub Actions CI/CD
+## GitHub Actions
 
-`main` 브랜치에 푸시하면 변경된 부분(프론트엔드/백엔드)만 자동 배포됩니다.
+| 워크플로 | 언제 | 하는 일 |
+|----------|------|---------|
+| `ci.yml` | `main` 대상 PR | 타입 체크, 린트, 빌드 |
+| `deploy.yml` | `main` 푸시 | Edge Functions 배포, 함수 시크릿 설정 |
+| `cron.yml` | 매일 22:00 UTC (07:00 KST) | 아침 브리핑 함수 호출 |
 
-필요한 GitHub Secrets:
-
-| Secret | 설명 |
-|--------|------|
-| `AWS_ACCESS_KEY_ID` | AWS IAM 액세스 키 |
-| `AWS_SECRET_ACCESS_KEY` | AWS IAM 시크릿 키 |
-
----
-
-## DynamoDB 테이블 설계 (Single Table)
-
-테이블명: `node-main-{env}`
-
-| 키 | 예시 | 용도 |
-|----|------|------|
-| PK | `USER#abc123` | 사용자 파티션 |
-| SK | `TASK#uuid` | 엔티티 유형 + ID |
-| GSI1PK | `TASK` | 타입별 전체 조회 |
-| GSI1SK | `todo#2026-07-10` | 상태+날짜 정렬 |
-| GSI2PK | `USER#abc123#TASK` | 사용자+타입 복합 조회 |
-| GSI2SK | `urgent#2026-07-10` | 커스텀 정렬 |
-
-지원 도메인: `events`, `tasks`, `projects`, `transactions`, `budgets`, `workouts`, `sleep`, `health`, `learning`, `study`, `books`, `contacts`, `meetings`, `career-goals`, `skills`, `achievements`, `job-apps`, `journals`, `certs`, `salary`, `work-logs`, `career-targets`, `career-paths`, `coaching`
+필요한 Secrets: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `SUPABASE_URL`, `GROQ_API_KEY`, `CRON_SECRET`,
+그리고 CI 빌드용 `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
 
 ---
 
-## AI 비용 관리
+## v2 로드맵
 
-Bedrock은 프리 티어가 없습니다. `BedrockCostGuard`가 월 $10 예산을 추적하며 초과 시 AI 요청을 차단합니다.
-
-사용량은 DynamoDB의 `USAGE#{userId}` / `MONTH#{YYYY-MM}` 항목에 저장됩니다.
-
----
-
-## 환경 변수 참조
-
-### 프론트엔드 (`.env.local`)
-
-```env
-VITE_API_URL=https://xxxxxxxxxx.execute-api.ap-northeast-2.amazonaws.com/dev
-VITE_COGNITO_USER_POOL_ID=ap-northeast-2_XXXXXXXXX
-VITE_COGNITO_CLIENT_ID=xxxxxxxxxxxxxxxxxxxxxxxxxx
-VITE_AWS_REGION=ap-northeast-2
-```
-
-### 백엔드 (SAM에서 자동 주입)
-
-```env
-TABLE_NAME=node-main-dev
-BEDROCK_MODEL_ID=anthropic.claude-sonnet-4-20250514
-BEDROCK_REGION=us-east-1
-MONTHLY_AI_BUDGET=10.0
-```
+| 단계 | 내용 |
+|------|------|
+| 0. 정리 | README를 실제 구조에 맞춤, 안 쓰는 화면 숨김, ADR 작성 (이 PR) |
+| 1. 수집 | GitHub·Vercel·Notion 수집기, 용도별 테이블 마이그레이션 |
+| 2. 대시보드·플래너 | 프로젝트 카드, 마감 타임라인, 목표 진척, 주간 플랜 초안 |
+| 3. 챗봇 | DB 조회 도구(tool calling), 확인 후 쓰기 |
+| 4. AWS·공개 포트폴리오 | 수집기 Lambda + EventBridge 이전, IaC, CloudWatch 알람 |

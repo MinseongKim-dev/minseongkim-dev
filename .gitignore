@@ -27,3 +27,6 @@ dist-ssr
 __pycache__/
 *.py[cod]
 .pytest_cache/
+
+# AWS SAM build output
+infrastructure/.aws-sam/

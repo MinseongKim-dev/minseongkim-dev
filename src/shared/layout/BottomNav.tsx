@@ -4,6 +4,7 @@ import {
   DollarSign, BookOpen, Briefcase, Users, MessageCircle, X,
 } from 'lucide-react';
 import { useAppStore, type ViewId } from '../stores/app.store';
+import { isViewEnabled } from '../features';
 import { useWindowSize } from '../hooks/useWindowSize';
 import { useTasksStore } from '../stores/tasks.store';
 
@@ -20,15 +21,18 @@ const PRIMARY: { id: ViewId; label: string; Icon: React.ComponentType<{ size?: n
   { id: 'dashboard', label: '홈',   Icon: Home,        color: C.blue   },
   { id: 'schedule',  label: '일정', Icon: Calendar,    color: C.blue   },
   { id: 'tasks',     label: '할 일', Icon: CheckSquare, color: C.violet },
-  { id: 'health',    label: '건강', Icon: Activity,    color: C.teal   },
+  { id: 'learning',  label: '학습', Icon: BookOpen,    color: C.sky    },
 ];
 
-const MORE_NAV: { id: ViewId; label: string; Icon: React.ComponentType<{ size?: number; color?: string }>; color: string }[] = [
-  { id: 'finance',   label: '재정',   Icon: DollarSign, color: C.amber  },
-  { id: 'learning',  label: '학습',   Icon: BookOpen,   color: C.sky    },
+const MORE_NAV_ALL: { id: ViewId; label: string; Icon: React.ComponentType<{ size?: number; color?: string }>; color: string }[] = [
   { id: 'career',    label: '커리어', Icon: Briefcase,  color: '#9B7CF5' },
+  { id: 'finance',   label: '재정',   Icon: DollarSign, color: C.amber  },
+  { id: 'health',    label: '건강',   Icon: Activity,   color: C.teal   },
   { id: 'relations', label: '관계',   Icon: Users,      color: C.rose   },
 ];
+
+// 숨긴 화면(features.ts)은 '더 보기'에서도 뺀다.
+const MORE_NAV = MORE_NAV_ALL.filter((n) => isViewEnabled(n.id));
 
 const MORE_IDS = MORE_NAV.map((n) => n.id);
 
