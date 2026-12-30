@@ -12,14 +12,15 @@ async function apiRequest<T>(method: string, path: string, body?: unknown, retri
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  // Map legacy /api/{domain} paths to Supabase Edge Function paths
+  // Map app paths to Supabase Edge Function paths. Stores call plain
+  // `/{domain}` paths (e.g. `/tasks`), which the `crud` function serves.
   const fnPath = path.startsWith('/api/')
     ? path.replace('/api/', '/crud/')
     : path.startsWith('/career/')
       ? path.replace('/career/', '/career-coach/')
       : path.startsWith('/ai/')
-      ? path.replace('/ai/', '/ai-chat/')
-      : path;
+        ? path.replace('/ai/', '/ai-chat/')
+        : `/crud${path}`;
 
   const res = await fetch(`${FUNCTIONS_URL}${fnPath}`, {
     method,
