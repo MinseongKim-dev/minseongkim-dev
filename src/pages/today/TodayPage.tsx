@@ -1,32 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Pause, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { timeAgo } from '@/lib/time';
+import { daysUntil, dueLabel, localDate, timeAgo } from '@/lib/time';
 import { Eyebrow, SectionHead } from '@/shared/ui/SectionHead';
 import { useCollectorStore } from '@/shared/stores/collector.store';
 import { useTasksStore, type Priority, type Task } from '@/shared/stores/tasks.store';
 import { useEventsStore } from '@/shared/stores/events.store';
+import { useDeadlinesStore } from '@/shared/stores/deadlines.store';
+import { DeadlineTimeline } from '@/shared/ui/DeadlineTimeline';
+import { useTimelineItems } from '@/shared/hooks/useTimelineItems';
 
 const DAY_START = 9;
 const DAY_END = 23;
 const ROTATE_MS = 7000;
 const PRIORITY_ORDER: Record<Priority, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
 const PRIORITY_LABEL: Record<Priority, string> = { urgent: '긴급', high: '높음', medium: '보통', low: '낮음' };
-
-function localDate(d = new Date()) {
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
-
-function daysUntil(due: string, today: string) {
-  return Math.round((new Date(due).getTime() - new Date(today).getTime()) / 86_400_000);
-}
-
-function dueLabel(d: number) {
-  return d < 0 ? `${-d}일 지남` : d === 0 ? '오늘 마감' : `${d}일 남음`;
-}
 
 function pickOpen(tasks: Task[]) {
   return [...tasks]
@@ -134,12 +124,21 @@ export function TodayPage() {
   const { items: tasks, fetch: fetchTasks, toggle } = useTasksStore();
   const { items: events, fetch: fetchEvents } = useEventsStore();
   const { projects, fetch: fetchProjects } = useCollectorStore();
+  const fetchDeadlines = useDeadlinesStore((s) => s.fetch);
+  const { items: timeline } = useTimelineItems();
+  const { hash } = useLocation();
+
+  // The deadlines slide links to #deadlines on this same page.
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+  }, [hash]);
 
   useEffect(() => {
     fetchTasks();
     fetchEvents();
     fetchProjects();
-  }, [fetchTasks, fetchEvents, fetchProjects]);
+    fetchDeadlines();
+  }, [fetchTasks, fetchEvents, fetchProjects, fetchDeadlines]);
 
   const today = localDate();
   const open = useMemo(() => pickOpen(tasks), [tasks]);
@@ -148,14 +147,8 @@ export function TodayPage() {
     () => events.filter((e) => e.date === today && e.time).sort((a, b) => (a.time ?? '').localeCompare(b.time ?? '')),
     [events, today],
   );
-  const deadlines = useMemo(
-    () =>
-      tasks
-        .filter((t) => !t.done && t.due && daysUntil(t.due, today) <= 14)
-        .sort((a, b) => (a.due ?? '').localeCompare(b.due ?? ''))
-        .slice(0, 6),
-    [tasks, today],
-  );
+  // Tasks with a due date, Notion assignments/exams and manual exam dates, within 2 weeks.
+  const deadlines = useMemo(() => timeline.filter((i) => daysUntil(i.due, today) <= 14).slice(0, 6), [timeline, today]);
   const doneCount = tasks.filter((t) => t.done).length;
 
   const slides: Slide[] = useMemo(() => {
@@ -186,10 +179,10 @@ export function TodayPage() {
       {
         eyebrow: 'DEADLINES',
         line1: nearest ? `${nearest.title},` : '2주 안에 마감은',
-        line2: nearest ? dueLabel(daysUntil(nearest.due!, today)) + '.' : '하나도 없어요.',
-        sub: nearest ? `2주 안에 마감인 할 일이 ${deadlines.length}개 있어요. 가까운 것부터 보여 드려요.` : '마감일을 넣은 할 일이 생기면 여기서 먼저 알려 드려요.',
-        cta: { label: '목표·자격증 보기', to: '/app/goals' },
-        cards: deadlines.slice(0, 2).map((t) => ({ tag: 'DUE', title: t.title, meta: dueLabel(daysUntil(t.due!, today)) })),
+        line2: nearest ? dueLabel(daysUntil(nearest.due, today)) + '.' : '하나도 없어요.',
+        sub: nearest ? `2주 안에 마감이 ${deadlines.length}개 있어요. 과제·시험·할 일을 가까운 것부터 보여 드려요.` : '마감일을 넣은 할 일이나 Notion 과제·시험이 생기면 여기서 먼저 알려 드려요.',
+        cta: { label: '4주 마감 보기', to: '/app/today#deadlines' },
+        cards: deadlines.slice(0, 2).map((t) => ({ tag: t.label, title: t.title, meta: dueLabel(daysUntil(t.due, today)) })),
       },
       (() => {
         const active = projects[0];
@@ -268,35 +261,9 @@ export function TodayPage() {
         </div>
       </section>
 
-      <section aria-label="다가오는 마감" className="flex flex-col gap-5">
-        <SectionHead eyebrow="COMING UP" title="다가오는 마감" link={{ label: '할 일 전체', to: '/app/tasks' }} />
-        {deadlines.length === 0 ? (
-          <p className="rounded-lg border border-border bg-card px-5 py-6 text-sm text-muted-foreground">2주 안에 마감인 할 일이 없어요.</p>
-        ) : (
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(240px,100%),1fr))] gap-5">
-            {deadlines.map((t) => {
-              const d = daysUntil(t.due!, today);
-              return (
-                <li key={t.id} className="flex flex-col gap-2.5">
-                  <div className="bg-grid relative h-28 rounded-xl border border-border">
-                    <span
-                      className={cn(
-                        'absolute top-3 left-3 rounded-md px-2 py-0.5 font-eyebrow text-xs font-bold',
-                        d <= 0 ? 'bg-[#FF5A6E] text-white' : 'bg-primary text-primary-foreground',
-                      )}
-                    >
-                      {d <= 0 ? 'DUE' : `D-${d}`}
-                    </span>
-                  </div>
-                  <span className="truncate text-[15px] font-bold">{t.title}</span>
-                  <span className="text-[13px] text-muted-foreground">
-                    {PRIORITY_LABEL[t.priority]} · {dueLabel(d)}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+      <section id="deadlines" aria-label="4주 마감" className="flex scroll-mt-24 flex-col gap-5">
+        <SectionHead eyebrow="NEXT 4 WEEKS" title="4주 마감" link={{ label: '할 일 전체', to: '/app/tasks' }} />
+        <DeadlineTimeline />
       </section>
 
       <section aria-label="진행 중인 프로젝트" className="flex flex-col gap-5">

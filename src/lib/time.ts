@@ -13,3 +13,24 @@ export function timeAgo(iso: string | null | undefined, now = Date.now()): strin
   if (months < 12) return `${months}개월 전`;
   return `${Math.floor(months / 12)}년 전`;
 }
+
+/** Today (or `d`) as YYYY-MM-DD in the browser's time zone. */
+export function localDate(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/** Whole days from `today` to `due` (both YYYY-MM-DD); negative when past. */
+export function daysUntil(due: string, today: string): number {
+  return Math.round((new Date(due).getTime() - new Date(today).getTime()) / 86_400_000);
+}
+
+export function dueLabel(d: number): string {
+  return d < 0 ? `${-d}일 지남` : d === 0 ? '오늘 마감' : `${d}일 남음`;
+}
+
+export function addDays(date: string, days: number): string {
+  const d = new Date(`${date}T00:00:00`);
+  d.setDate(d.getDate() + days);
+  return localDate(d);
+}

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { supabase } from '@/lib/supabase';
+import { useDeadlinesStore } from './deadlines.store';
 
 export interface TrackedProject {
   id: string;
@@ -154,7 +155,7 @@ export const useCollectorStore = create<CollectorStore>((set, get) => ({
     try {
       const { data, error } = await supabase.functions.invoke('collect', { method: 'POST', body: {} });
       if (error) throw new Error(error.message);
-      await get().fetch();
+      await Promise.all([get().fetch(), useDeadlinesStore.getState().fetch()]);
       const s = (data as { summary?: { github: number; vercel: number; errors: string[] } | null })?.summary;
       if (!s) return '수집할 프로젝트가 없어요';
       return s.errors.length > 0 ? `일부 실패: ${s.errors[0]}` : `GitHub ${s.github}건, Vercel ${s.vercel}건 가져왔어요`;

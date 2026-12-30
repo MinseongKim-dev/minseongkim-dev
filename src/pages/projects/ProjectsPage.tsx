@@ -104,15 +104,16 @@ function CollectorStatus({ runs }: { runs: CollectorRun[] }) {
   const items = [
     { key: 'github' as const, label: 'GitHub' },
     { key: 'vercel' as const, label: 'Vercel' },
+    { key: 'notion' as const, label: 'Notion 마감' },
   ];
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       {items.map(({ key, label }) => {
         const run = runs.find((r) => r.collector === key);
         return (
           <div key={key} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3">
             <div className="flex min-w-0 flex-col">
-              <span className="text-sm font-bold">{label} 수집</span>
+              <span className="text-sm font-bold">{label === 'Notion 마감' ? label : `${label} 수집`}</span>
               <span className="text-xs text-muted-foreground">
                 {run ? `${timeAgo(run.started_at)} · ${run.items}건` : '아직 실행 기록 없음'}
               </span>
