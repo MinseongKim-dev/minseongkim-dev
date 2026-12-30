@@ -15,9 +15,9 @@ import { isViewEnabled } from '../../shared/features';
 import { useBriefingStore, type SpecialistBriefMeta } from '../../shared/stores/briefing.store';
 
 const C = {
-  bg2: '#0D1228', bg3: '#131B32',
-  b0: 'rgba(255,255,255,0.04)', b1: 'rgba(255,255,255,0.08)', b2: 'rgba(255,255,255,0.16)',
-  t0: '#DDE5F5', t1: '#556070', t2: '#253040',
+  bg2: 'var(--bg2)', bg3: 'var(--bg3)',
+  b0: 'var(--b0)', b1: 'var(--b1)', b2: 'var(--b2)',
+  t0: 'var(--t0)', t1: 'var(--t1)', t2: 'var(--t2)',
   blue: '#3B8EF0', violet: '#7C5CF0', teal: '#00CCA0',
   amber: '#EFA020', rose: '#F05472', sky: '#58AEFF',
 };

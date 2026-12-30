@@ -10,9 +10,9 @@ import { useLearningStore } from '../stores/learning.store';
 import { useAppStore, type ViewId } from '../stores/app.store';
 
 const C = {
-  bg0: '#06091A', bg1: '#090D1F', bg2: '#0D1228',
-  b0: 'rgba(255,255,255,0.04)', b1: 'rgba(255,255,255,0.08)', b2: 'rgba(255,255,255,0.24)',
-  t0: '#DDE5F5', t1: '#556070',
+  bg0: 'var(--bg0)', bg1: 'var(--bg1)', bg2: 'var(--bg2)',
+  b0: 'var(--b0)', b1: 'var(--b1)', b2: 'rgba(255,255,255,0.24)',
+  t0: 'var(--t0)', t1: 'var(--t1)',
   blue: '#3B8EF0', violet: '#7C5CF0', teal: '#00CCA0', amber: '#EFA020',
   rose: '#F05472', sky: '#58AEFF',
 };

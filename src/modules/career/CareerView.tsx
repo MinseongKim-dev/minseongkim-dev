@@ -9,9 +9,9 @@ import { useLearningStore } from '../../shared/stores/learning.store';
 import { useWindowSize } from '../../shared/hooks/useWindowSize';
 
 const C = {
-  bg1: '#090D1F', bg2: '#0D1228', bg3: '#131B32',
-  b0: 'rgba(255,255,255,0.04)', b1: 'rgba(255,255,255,0.08)', b2: 'rgba(255,255,255,0.16)',
-  t0: '#DDE5F5', t1: '#556070', t2: '#253040',
+  bg1: 'var(--bg1)', bg2: 'var(--bg2)', bg3: 'var(--bg3)',
+  b0: 'var(--b0)', b1: 'var(--b1)', b2: 'var(--b2)',
+  t0: 'var(--t0)', t1: 'var(--t1)', t2: 'var(--t2)',
   blue: '#3B8EF0', violet: '#7C5CF0', teal: '#00CCA0',
   amber: '#EFA020', rose: '#F05472', sky: '#58AEFF',
 };
@@ -454,25 +454,25 @@ function RoadmapTab() {
 
       {showForm && (
         <form onSubmit={handleAdd} style={{ background: C.bg2, border: `1px solid ${C.b1}`, borderRadius: 10, padding: 16, marginBottom: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="목표 (예: 시니어 개발자로 승진)" required style={{ background: '#090D1F', border: `1px solid ${C.b1}`, borderRadius: 8, padding: '8px 12px', color: C.t0, fontSize: 13, fontFamily: font, outline: 'none' }} />
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="목표 (예: 시니어 개발자로 승진)" required style={{ background: 'var(--bg1)', border: `1px solid ${C.b1}`, borderRadius: 8, padding: '8px 12px', color: C.t0, fontSize: 13, fontFamily: font, outline: 'none' }} />
           <div>
             <p style={{ color: C.t1, fontSize: 11, marginBottom: 6 }}>시간 지평</p>
             <div style={{ display: 'flex', gap: 6 }}>
               {HORIZONS.map(({ id, label, sub, color }) => (
                 <button key={id} type="button" onClick={() => setHorizon(id)}
-                  style={{ flex: 1, padding: '8px 0', borderRadius: 8, fontSize: 12, cursor: 'pointer', fontFamily: font, background: horizon === id ? `${color}18` : '#090D1F', border: `1px solid ${horizon === id ? color : C.b1}`, color: horizon === id ? color : C.t1 }}>
+                  style={{ flex: 1, padding: '8px 0', borderRadius: 8, fontSize: 12, cursor: 'pointer', fontFamily: font, background: horizon === id ? `${color}18` : 'var(--bg1)', border: `1px solid ${horizon === id ? color : C.b1}`, color: horizon === id ? color : C.t1 }}>
                   {label}<br /><span style={{ fontSize: 10 }}>{sub}</span>
                 </button>
               ))}
             </div>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <input type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} placeholder="목표일 (선택)" style={{ flex: 1, background: '#090D1F', border: `1px solid ${C.b1}`, borderRadius: 8, padding: '8px 12px', color: C.t0, fontSize: 13, fontFamily: font, colorScheme: 'dark' }} />
-            <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="메모 (선택)" style={{ flex: 2, background: '#090D1F', border: `1px solid ${C.b1}`, borderRadius: 8, padding: '8px 12px', color: C.t0, fontSize: 13, fontFamily: font, outline: 'none' }} />
+            <input type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} placeholder="목표일 (선택)" style={{ flex: 1, background: 'var(--bg1)', border: `1px solid ${C.b1}`, borderRadius: 8, padding: '8px 12px', color: C.t0, fontSize: 13, fontFamily: font, colorScheme: 'dark' }} />
+            <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="메모 (선택)" style={{ flex: 2, background: 'var(--bg1)', border: `1px solid ${C.b1}`, borderRadius: 8, padding: '8px 12px', color: C.t0, fontSize: 13, fontFamily: font, outline: 'none' }} />
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="submit" style={{ flex: 1, padding: 9, background: C.violet, color: '#fff', borderRadius: 8, fontSize: 13, fontWeight: 700, fontFamily: font, cursor: 'pointer' }}>추가</button>
-            <button type="button" onClick={() => setShowForm(false)} style={{ padding: '9px 16px', background: '#090D1F', border: `1px solid ${C.b1}`, color: C.t1, borderRadius: 8, fontSize: 13, fontFamily: font, cursor: 'pointer' }}>취소</button>
+            <button type="button" onClick={() => setShowForm(false)} style={{ padding: '9px 16px', background: 'var(--bg1)', border: `1px solid ${C.b1}`, color: C.t1, borderRadius: 8, fontSize: 13, fontFamily: font, cursor: 'pointer' }}>취소</button>
           </div>
         </form>
       )}
@@ -492,7 +492,7 @@ function RoadmapTab() {
               <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 7, minHeight: 80 }}>
                 {goals.length === 0 && <p style={{ color: C.t2, fontSize: 12, padding: '8px 0' }}>목표가 없습니다</p>}
                 {goals.map((g) => (
-                  <div key={g.id} style={{ background: g.status === 'completed' ? `${C.teal}0A` : '#090D1F', border: `1px solid ${g.status === 'completed' ? C.teal + '30' : C.b1}`, borderRadius: 8, padding: '9px 10px' }}>
+                  <div key={g.id} style={{ background: g.status === 'completed' ? `${C.teal}0A` : 'var(--bg1)', border: `1px solid ${g.status === 'completed' ? C.teal + '30' : C.b1}`, borderRadius: 8, padding: '9px 10px' }}>
                     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
                       <button onClick={() => updateCareerGoal(g.id, { status: g.status === 'completed' ? 'active' : 'completed' })} style={{ display: 'flex', cursor: 'pointer', flexShrink: 0, marginTop: 1 }}>
                         {statusIcon(g.status)}
@@ -593,8 +593,8 @@ function SkillsTab() {
       {showForm && (
         <form onSubmit={handleAdd} style={{ background: C.bg2, border: `1px solid ${C.b1}`, borderRadius: 10, padding: 16, marginBottom: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', gap: 8 }}>
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="스킬명 (예: React, TypeScript)" required style={{ flex: 2, background: '#090D1F', border: `1px solid ${C.b1}`, borderRadius: 8, padding: '8px 12px', color: C.t0, fontSize: 13, fontFamily: font, outline: 'none' }} />
-            <select value={category} onChange={(e) => setCategory(e.target.value)} style={{ flex: 1, background: '#090D1F', border: `1px solid ${C.b1}`, borderRadius: 8, padding: '8px 12px', color: C.t0, fontSize: 13, fontFamily: font, cursor: 'pointer' }}>
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="스킬명 (예: React, TypeScript)" required style={{ flex: 2, background: 'var(--bg1)', border: `1px solid ${C.b1}`, borderRadius: 8, padding: '8px 12px', color: C.t0, fontSize: 13, fontFamily: font, outline: 'none' }} />
+            <select value={category} onChange={(e) => setCategory(e.target.value)} style={{ flex: 1, background: 'var(--bg1)', border: `1px solid ${C.b1}`, borderRadius: 8, padding: '8px 12px', color: C.t0, fontSize: 13, fontFamily: font, cursor: 'pointer' }}>
               {SKILL_CATS.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
@@ -603,18 +603,18 @@ function SkillsTab() {
             <div style={{ display: 'flex', gap: 6 }}>
               {SKILL_LEVELS.map(({ value, label, color }) => (
                 <button key={value} type="button" onClick={() => setLevel(value)}
-                  style={{ flex: 1, padding: '6px 0', borderRadius: 7, fontSize: 12, cursor: 'pointer', fontFamily: font, background: level === value ? `${color}18` : '#090D1F', border: `1px solid ${level === value ? color : C.b1}`, color: level === value ? color : C.t1 }}
+                  style={{ flex: 1, padding: '6px 0', borderRadius: 7, fontSize: 12, cursor: 'pointer', fontFamily: font, background: level === value ? `${color}18` : 'var(--bg1)', border: `1px solid ${level === value ? color : C.b1}`, color: level === value ? color : C.t1 }}
                 >{label}</button>
               ))}
             </div>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <input value={yearsExp} onChange={(e) => setYearsExp(e.target.value)} placeholder="경력 연수 (선택)" inputMode="decimal" style={{ flex: 1, background: '#090D1F', border: `1px solid ${C.b1}`, borderRadius: 8, padding: '8px 12px', color: C.t0, fontSize: 13, fontFamily: mono, outline: 'none' }} />
-            <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="메모 (선택)" style={{ flex: 2, background: '#090D1F', border: `1px solid ${C.b1}`, borderRadius: 8, padding: '8px 12px', color: C.t0, fontSize: 13, fontFamily: font, outline: 'none' }} />
+            <input value={yearsExp} onChange={(e) => setYearsExp(e.target.value)} placeholder="경력 연수 (선택)" inputMode="decimal" style={{ flex: 1, background: 'var(--bg1)', border: `1px solid ${C.b1}`, borderRadius: 8, padding: '8px 12px', color: C.t0, fontSize: 13, fontFamily: mono, outline: 'none' }} />
+            <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="메모 (선택)" style={{ flex: 2, background: 'var(--bg1)', border: `1px solid ${C.b1}`, borderRadius: 8, padding: '8px 12px', color: C.t0, fontSize: 13, fontFamily: font, outline: 'none' }} />
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="submit" style={{ flex: 1, padding: 9, background: C.blue, color: '#fff', borderRadius: 8, fontSize: 13, fontWeight: 700, fontFamily: font, cursor: 'pointer' }}>추가</button>
-            <button type="button" onClick={() => setShowForm(false)} style={{ padding: '9px 16px', background: '#090D1F', border: `1px solid ${C.b1}`, color: C.t1, borderRadius: 8, fontSize: 13, fontFamily: font, cursor: 'pointer' }}>취소</button>
+            <button type="button" onClick={() => setShowForm(false)} style={{ padding: '9px 16px', background: 'var(--bg1)', border: `1px solid ${C.b1}`, color: C.t1, borderRadius: 8, fontSize: 13, fontFamily: font, cursor: 'pointer' }}>취소</button>
           </div>
         </form>
       )}
@@ -713,8 +713,8 @@ function AchievementsTab() {
       {showForm && (
         <form onSubmit={handleAdd} style={{ background: C.bg2, border: `1px solid ${C.b1}`, borderRadius: 10, padding: 16, marginBottom: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', gap: 8 }}>
-            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="성과 제목 (예: 결제 전환율 28% 개선)" required style={{ flex: 3, background: '#090D1F', border: `1px solid ${C.b1}`, borderRadius: 8, padding: '8px 12px', color: C.t0, fontSize: 13, fontFamily: font, outline: 'none' }} />
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ flex: 1, background: '#090D1F', border: `1px solid ${C.b1}`, borderRadius: 8, padding: '8px 12px', color: C.t0, fontSize: 13, fontFamily: font, colorScheme: 'dark' }} />
+            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="성과 제목 (예: 결제 전환율 28% 개선)" required style={{ flex: 3, background: 'var(--bg1)', border: `1px solid ${C.b1}`, borderRadius: 8, padding: '8px 12px', color: C.t0, fontSize: 13, fontFamily: font, outline: 'none' }} />
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ flex: 1, background: 'var(--bg1)', border: `1px solid ${C.b1}`, borderRadius: 8, padding: '8px 12px', color: C.t0, fontSize: 13, fontFamily: font, colorScheme: 'dark' }} />
           </div>
           {starFields.map(({ key, label, color, desc }) => (
             <div key={key}>
@@ -729,14 +729,14 @@ function AchievementsTab() {
                   else setResult(v);
                 }}
                 required rows={2} placeholder={`${desc}을 입력하세요`}
-                style={{ width: '100%', background: '#090D1F', border: `1px solid ${C.b1}`, borderRadius: 8, padding: '8px 12px', color: C.t0, fontSize: 13, fontFamily: font, outline: 'none', resize: 'vertical', lineHeight: 1.5 }}
+                style={{ width: '100%', background: 'var(--bg1)', border: `1px solid ${C.b1}`, borderRadius: 8, padding: '8px 12px', color: C.t0, fontSize: 13, fontFamily: font, outline: 'none', resize: 'vertical', lineHeight: 1.5 }}
               />
             </div>
           ))}
-          <input value={impact} onChange={(e) => setImpact(e.target.value)} placeholder="수치화된 임팩트 (선택, 예: 매출 +15%, 처리시간 -40%)" style={{ background: '#090D1F', border: `1px solid ${C.b1}`, borderRadius: 8, padding: '8px 12px', color: C.t0, fontSize: 13, fontFamily: font, outline: 'none' }} />
+          <input value={impact} onChange={(e) => setImpact(e.target.value)} placeholder="수치화된 임팩트 (선택, 예: 매출 +15%, 처리시간 -40%)" style={{ background: 'var(--bg1)', border: `1px solid ${C.b1}`, borderRadius: 8, padding: '8px 12px', color: C.t0, fontSize: 13, fontFamily: font, outline: 'none' }} />
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="submit" style={{ flex: 1, padding: 9, background: C.teal, color: '#06091A', borderRadius: 8, fontSize: 13, fontWeight: 700, fontFamily: font, cursor: 'pointer' }}>저장</button>
-            <button type="button" onClick={() => setShowForm(false)} style={{ padding: '9px 16px', background: '#090D1F', border: `1px solid ${C.b1}`, color: C.t1, borderRadius: 8, fontSize: 13, fontFamily: font, cursor: 'pointer' }}>취소</button>
+            <button type="button" onClick={() => setShowForm(false)} style={{ padding: '9px 16px', background: 'var(--bg1)', border: `1px solid ${C.b1}`, color: C.t1, borderRadius: 8, fontSize: 13, fontFamily: font, cursor: 'pointer' }}>취소</button>
           </div>
         </form>
       )}

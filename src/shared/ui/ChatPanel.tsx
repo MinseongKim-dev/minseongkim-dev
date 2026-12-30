@@ -14,9 +14,9 @@ if (typeof document !== 'undefined' && !document.getElementById('node-chat-anim'
 }
 
 const C = {
-  bg1: '#090D1F', bg2: '#0D1228', bg3: '#131B32',
-  b0: 'rgba(255,255,255,0.04)', b1: 'rgba(255,255,255,0.08)',
-  t0: '#DDE5F5', t1: '#556070',
+  bg1: 'var(--bg1)', bg2: 'var(--bg2)', bg3: 'var(--bg3)',
+  b0: 'var(--b0)', b1: 'var(--b1)',
+  t0: 'var(--t0)', t1: 'var(--t1)',
   blue: '#3B8EF0', violet: '#7C5CF0', teal: '#00CCA0',
 };
 const font = '"Space Grotesk", system-ui, sans-serif';
