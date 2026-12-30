@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom';
 import { Pause, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { timeAgo } from '@/lib/time';
+import { Eyebrow, SectionHead } from '@/shared/ui/SectionHead';
+import { useCollectorStore } from '@/shared/stores/collector.store';
 import { useTasksStore, type Priority, type Task } from '@/shared/stores/tasks.store';
 import { useEventsStore } from '@/shared/stores/events.store';
 
@@ -38,26 +41,6 @@ interface Slide {
   sub: string;
   cta: { label: string; to: string };
   cards: { tag: string; title: string; meta: string }[];
-}
-
-function Eyebrow({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn('font-eyebrow text-xs font-bold tracking-[0.14em] text-primary', className)}>{children}</div>;
-}
-
-function SectionHead({ eyebrow, title, link }: { eyebrow: string; title: string; link?: { label: string; to: string } }) {
-  return (
-    <div className="flex items-end justify-between gap-4">
-      <div>
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <h2 className="mt-1.5 font-heading text-[28px] leading-tight font-black tracking-tight md:text-[34px]">{title}</h2>
-      </div>
-      {link && (
-        <Link to={link.to} className="border-b border-input pb-0.5 text-sm whitespace-nowrap text-muted-foreground hover:text-foreground">
-          {link.label}
-        </Link>
-      )}
-    </div>
-  );
 }
 
 function Hero({ slides }: { slides: Slide[] }) {
@@ -150,11 +133,13 @@ function Hero({ slides }: { slides: Slide[] }) {
 export function TodayPage() {
   const { items: tasks, fetch: fetchTasks, toggle } = useTasksStore();
   const { items: events, fetch: fetchEvents } = useEventsStore();
+  const { projects, fetch: fetchProjects } = useCollectorStore();
 
   useEffect(() => {
     fetchTasks();
     fetchEvents();
-  }, [fetchTasks, fetchEvents]);
+    fetchProjects();
+  }, [fetchTasks, fetchEvents, fetchProjects]);
 
   const today = localDate();
   const open = useMemo(() => pickOpen(tasks), [tasks]);
@@ -206,16 +191,28 @@ export function TodayPage() {
         cta: { label: '목표·자격증 보기', to: '/app/goals' },
         cards: deadlines.slice(0, 2).map((t) => ({ tag: 'DUE', title: t.title, meta: dueLabel(daysUntil(t.due!, today)) })),
       },
-      {
-        eyebrow: 'BUILDING NOW',
-        line1: '진행 중인 프로젝트,',
-        line2: '곧 여기 모여요.',
-        sub: 'GitHub·Vercel 수집기를 연결하면 최근 커밋과 배포 상태가 이 배너에 떠요.',
-        cta: { label: '프로젝트 보기', to: '/app/projects' },
-        cards: [],
-      },
+      (() => {
+        const active = projects[0];
+        const stale = projects.filter((p) => p.stale);
+        return {
+          eyebrow: 'BUILDING NOW',
+          line1: active ? `${active.name},` : '진행 중인 프로젝트,',
+          line2: active ? `${timeAgo(active.last_activity_at)} 마지막 작업.` : '곧 여기 모여요.',
+          sub: active
+            ? stale.length > 0
+              ? `2주 넘게 멈춘 프로젝트가 ${stale.length}개 있어요: ${stale.map((p) => p.name).join(', ')}.`
+              : `추적 중인 프로젝트 ${projects.length}개가 모두 2주 안에 움직였어요.`
+            : '프로젝트 화면에서 저장소를 추가하면 최근 커밋과 배포 상태가 이 배너에 떠요.',
+          cta: { label: '프로젝트 보기', to: '/app/projects' },
+          cards: projects.slice(0, 2).map((p) => ({
+            tag: p.lastDeploy?.status === 'error' ? 'DEPLOY FAILED' : p.stale ? 'STALE' : 'ACTIVE',
+            title: p.name,
+            meta: p.lastCommit ? p.lastCommit.title : `마지막 활동 ${timeAgo(p.last_activity_at)}`,
+          })),
+        };
+      })(),
     ];
-  }, [focus, open, todayEvents, deadlines, today]);
+  }, [focus, open, todayEvents, deadlines, today, projects]);
 
   return (
     <div className="flex flex-col gap-10">
@@ -304,14 +301,47 @@ export function TodayPage() {
 
       <section aria-label="진행 중인 프로젝트" className="flex flex-col gap-5">
         <SectionHead eyebrow="BUILDING NOW" title="진행 중인 프로젝트" link={{ label: '프로젝트 전체', to: '/app/projects' }} />
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#1F4A3C] bg-primary-muted px-6 py-6">
-          <p className="max-w-[36em] text-[15px] leading-relaxed">
-            1단계에서 GitHub·Vercel 수집기를 연결하면 Node v2, 거시경제 투자분석 같은 프로젝트가 카드로 모이고, 멈춘 프로젝트와 배포 상태가 여기에 보여요.
-          </p>
-          <Button asChild variant="outline">
-            <Link to="/app/projects">프로젝트 화면</Link>
-          </Button>
-        </div>
+        {projects.length === 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#1F4A3C] bg-primary-muted px-6 py-6">
+            <p className="max-w-[36em] text-[15px] leading-relaxed">
+              프로젝트 화면에서 저장소를 추가하면 하루 두 번 GitHub·Vercel 데이터를 모아 와서, 멈춘 프로젝트와 배포 상태를 여기에 보여 줘요.
+            </p>
+            <Button asChild variant="outline">
+              <Link to="/app/projects">프로젝트 추가하기</Link>
+            </Button>
+          </div>
+        ) : (
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-5">
+            {projects.slice(0, 6).map((p) => (
+              <li key={p.id} className="overflow-hidden rounded-[14px] border border-border bg-card">
+                <div className="bg-grid relative h-28">
+                  <span
+                    className={cn(
+                      'absolute top-3 left-3 rounded-md px-2 py-0.5 font-eyebrow text-xs font-bold',
+                      p.lastDeploy?.status === 'error'
+                        ? 'bg-[#FF5A6E] text-white'
+                        : p.stale
+                          ? 'bg-muted text-muted-foreground'
+                          : 'bg-primary text-primary-foreground',
+                    )}
+                  >
+                    {p.lastDeploy?.status === 'error' ? 'DEPLOY FAILED' : p.stale ? 'STALE' : 'ACTIVE'}
+                  </span>
+                  {p.openPrs > 0 && (
+                    <span className="absolute right-3 bottom-3 rounded-md bg-black/60 px-2 py-0.5 text-xs font-bold text-[#4EEBB8]">
+                      PR {p.openPrs}
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-col gap-1.5 px-5 pt-4 pb-5">
+                  <span className="text-lg font-black">{p.name}</span>
+                  <span className="truncate text-sm">{p.lastCommit?.title ?? '아직 수집 전'}</span>
+                  <span className="text-[13px] text-muted-foreground">마지막 활동 {timeAgo(p.last_activity_at)}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );
