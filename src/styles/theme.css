@@ -2,23 +2,23 @@
 
 /*
  * Node v2 design tokens.
- * Dark (navy) is the default; add the `light` class on <html> for light mode.
- * Values come from the v1 palette (index.css) so existing screens still match.
+ * Dark (near-black + mint) is the default; add the `light` class on <html> for light mode.
+ * Look: near-black ground, mint accent, heavy Korean headings, long stacked sections.
  */
 
 :root {
-  --background: #06091A;
-  --sidebar: #090D1F;
-  --card: #0D1228;
-  --muted: #131B32;
-  --border: #172038;
-  --input: #2A3658;
-  --foreground: #DDE5F5;
-  --muted-foreground: #A9B4C8;
-  --subtle-foreground: #8B97AD;
-  --primary: #3B8EF0;
-  --primary-foreground: #06091A;
-  --success: #3EE0B8;
+  --background: #0B0B0C;
+  --sidebar: #0B0B0C;
+  --card: #131315;
+  --muted: #1B1B1E;
+  --border: #26262A;
+  --input: #3A3A40;
+  --foreground: #EDEDEF;
+  --muted-foreground: #A1A1A8;
+  --subtle-foreground: #8A8A92;
+  --primary: #4EEBB8;
+  --primary-foreground: #05140F;
+  --success: #4EEBB8;
   --success-muted: #0E2A26;
   --warning: #FFB547;
   --danger: #FF8FA6;
@@ -32,20 +32,23 @@
   --goal-node: #BBD6FF;
   --goal-node-bg: #1A3A6B;
   --radius: 14px;
+  --primary-muted: #0F2A22;
+  --grid-line: rgba(78, 235, 184, 0.06);
+  --hero: #0E1211;
 }
 
 .light {
   color-scheme: light;
-  --background: #F6F7FB;
+  --background: #F7F7F8;
   --sidebar: #FFFFFF;
   --card: #FFFFFF;
-  --muted: #EEF1F7;
-  --border: #E3E6EF;
-  --input: #C9CEDA;
-  --foreground: #1C2233;
-  --muted-foreground: #4A5368;
-  --subtle-foreground: #5A6378;
-  --primary: #1F5FC2;
+  --muted: #EFEFF1;
+  --border: #E2E2E6;
+  --input: #C8C8CE;
+  --foreground: #141416;
+  --muted-foreground: #4C4C55;
+  --subtle-foreground: #5E5E68;
+  --primary: #00785A;
   --primary-foreground: #FFFFFF;
   --success: #00664F;
   --success-muted: #D9F2EA;
@@ -60,6 +63,9 @@
   --goal-toeic-bg: #FBEBD3;
   --goal-node: #174A9C;
   --goal-node-bg: #DCE8FB;
+  --primary-muted: #DDF5EC;
+  --grid-line: rgba(0, 120, 90, 0.07);
+  --hero: #F0F7F4;
 }
 
 @theme inline {
@@ -74,6 +80,8 @@
   --color-subtle-foreground: var(--subtle-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-muted: var(--primary-muted);
+  --color-hero: var(--hero);
   --color-success: var(--success);
   --color-success-muted: var(--success-muted);
   --color-warning: var(--warning);
@@ -90,6 +98,16 @@
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 4px);
   --font-sans: "Noto Sans KR", system-ui, sans-serif;
-  --font-heading: "Space Grotesk", "Noto Sans KR", sans-serif;
+  --font-heading: "Noto Sans KR", system-ui, sans-serif;
+  --font-eyebrow: "Space Grotesk", "Noto Sans KR", sans-serif;
   --font-mono: "JetBrains Mono", "Fira Code", monospace;
+}
+
+/* Faint square grid used behind hero banners and media cards. */
+.bg-grid {
+  background-color: var(--hero);
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 44px 44px;
 }

@@ -27,7 +27,7 @@ export function ToastContainer() {
 
   return (
     <div style={{
-      position: 'fixed', bottom: 24, right: 24, zIndex: 9999,
+      position: 'fixed', bottom: 96, right: 24, zIndex: 9999,
       display: 'flex', flexDirection: 'column', gap: 8, pointerEvents: 'none',
     }}>
       {toasts.map(({ id, level, message }) => {
