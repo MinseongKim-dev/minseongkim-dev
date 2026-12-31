@@ -25,6 +25,7 @@ jobs:
           supabase functions deploy crud           --remote=${{ secrets.SUPABASE_PROJECT_REF }} --yes
           supabase functions deploy ai-chat        --remote=${{ secrets.SUPABASE_PROJECT_REF }} --yes
           supabase functions deploy career-coach   --remote=${{ secrets.SUPABASE_PROJECT_REF }} --yes
+          supabase functions deploy plan-day       --remote=${{ secrets.SUPABASE_PROJECT_REF }} --yes
           supabase functions deploy proactive      --remote=${{ secrets.SUPABASE_PROJECT_REF }} --yes --no-verify-jwt
           supabase functions deploy collect        --remote=${{ secrets.SUPABASE_PROJECT_REF }} --yes --no-verify-jwt
 

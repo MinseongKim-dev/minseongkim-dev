@@ -13,6 +13,8 @@ export interface CalendarEvent {
   recurrence?: RecurrenceType;
   recurrenceGroupId?: string;
   contactId?: string;
+  /** Length in minutes; the Today timeline assumes 60 when missing. */
+  duration?: number;
 }
 
 interface EventsStore {

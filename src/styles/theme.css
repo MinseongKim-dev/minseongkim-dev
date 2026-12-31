@@ -144,3 +144,22 @@
     linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: 44px 44px;
 }
+
+/* Check feedback: a quick pop on the control, a mint glow on what it fills. */
+@keyframes node-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+@keyframes node-glow {
+  0% { box-shadow: 0 0 0 0 rgb(78 235 184 / 0); }
+  30% { box-shadow: 0 0 0 4px rgb(78 235 184 / 0.3), 0 0 28px rgb(78 235 184 / 0.35); }
+  100% { box-shadow: 0 0 0 0 rgb(78 235 184 / 0); }
+}
+@layer utilities {
+  .animate-pop { animation: node-pop 180ms ease-out; }
+  .animate-glow { animation: node-glow 600ms ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-pop, .animate-glow { animation: none; }
+}

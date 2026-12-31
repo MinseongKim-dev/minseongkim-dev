@@ -34,3 +34,24 @@ export function addDays(date: string, days: number): string {
   d.setDate(d.getDate() + days);
   return localDate(d);
 }
+
+/** Share of the year that has passed by the end of `date` (YYYY-MM-DD). */
+export function yearProgress(date: string): { year: number; day: number; days: number; percent: number } {
+  const year = Number(date.slice(0, 4));
+  const start = Date.UTC(year, 0, 1);
+  const days = Math.round((Date.UTC(year + 1, 0, 1) - start) / 86_400_000);
+  const day = Math.round((Date.parse(`${date}T00:00:00Z`) - start) / 86_400_000) + 1;
+  return { year, day, days, percent: Math.round((day / days) * 1000) / 10 };
+}
+
+/** Monday to Sunday of the week that holds `date`, as YYYY-MM-DD. */
+export function weekDates(date: string): string[] {
+  const d = new Date(`${date}T00:00:00`);
+  const offset = (d.getDay() + 6) % 7;
+  return Array.from({ length: 7 }, (_, i) => addDays(date, i - offset));
+}
+
+/** Current time as HH:MM in the browser's time zone. */
+export function localTime(d = new Date()): string {
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
