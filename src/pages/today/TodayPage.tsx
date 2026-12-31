@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Pause, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { daysUntil, dueLabel, localDate, timeAgo } from '@/lib/time';
+import { daysUntil, dueLabel, localDate, timeAgo, yearProgress } from '@/lib/time';
 import { Eyebrow, SectionHead } from '@/shared/ui/SectionHead';
 import { useCollectorStore } from '@/shared/stores/collector.store';
 import { useTasksStore, type Priority, type Task } from '@/shared/stores/tasks.store';
@@ -11,6 +11,10 @@ import { useEventsStore } from '@/shared/stores/events.store';
 import { useDeadlinesStore } from '@/shared/stores/deadlines.store';
 import { DeadlineTimeline } from '@/shared/ui/DeadlineTimeline';
 import { MorningBriefing } from '@/shared/ui/MorningBriefing';
+import { ProgressRing } from '@/shared/ui/ProgressRing';
+import { HabitGrid } from '@/shared/ui/HabitGrid';
+import { QuickPlan } from '@/shared/ui/QuickPlan';
+import { useHabitsStore } from '@/shared/stores/habits.store';
 import { useTimelineItems } from '@/shared/hooks/useTimelineItems';
 
 const DAY_START = 9;
@@ -121,11 +125,57 @@ function Hero({ slides }: { slides: Slide[] }) {
   );
 }
 
+/** Greeting, today's completion ring and how much of the year has passed. */
+function TodayHeader({ done, total, today }: { done: number; total: number; today: string }) {
+  const year = yearProgress(today);
+  // Re-keyed when a check lands so the ring glows once.
+  const [glow, setGlow] = useState({ n: 0, last: done });
+  if (done !== glow.last) setGlow({ n: done > glow.last ? glow.n + 1 : glow.n, last: done });
+  const ratio = total > 0 ? done / total : 0;
+
+  return (
+    <header className="flex flex-wrap items-center justify-between gap-5">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <span className="text-sm text-muted-foreground">
+          <span className="mr-2 text-primary" aria-hidden>
+            ✳
+          </span>
+          {new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' })}
+        </span>
+        <p className="font-heading text-2xl font-black tracking-[-0.02em] md:text-[28px]">오늘도, 한 칸씩 쌓는 중.</p>
+        <div className="flex items-center gap-3 text-sm text-muted-foreground">
+          <span>
+            {year.year}년의 <b className="font-eyebrow font-bold text-foreground">{year.percent}%</b>가 지났어요
+          </span>
+          <span className="h-1.5 w-24 overflow-hidden rounded-full bg-border" aria-hidden>
+            <span className="block h-full rounded-full bg-primary" style={{ width: `${year.percent}%` }} />
+          </span>
+        </div>
+      </div>
+      <div className="flex items-center gap-3">
+        <div className="text-right">
+          <div className="text-sm font-bold">오늘 체크</div>
+          <div className="text-xs text-muted-foreground">{total > 0 ? `${total}개 중 ${done}개` : '오늘 체크할 게 없어요'}</div>
+        </div>
+        <ProgressRing
+          key={glow.n}
+          value={ratio}
+          label={`오늘 체크 ${total}개 중 ${done}개`}
+          className={glow.n > 0 ? 'animate-glow' : undefined}
+        >
+          <span className="font-eyebrow text-lg font-bold">{Math.round(ratio * 100)}%</span>
+        </ProgressRing>
+      </div>
+    </header>
+  );
+}
+
 export function TodayPage() {
   const { items: tasks, fetch: fetchTasks, toggle } = useTasksStore();
   const { items: events, fetch: fetchEvents } = useEventsStore();
   const { projects, fetch: fetchProjects } = useCollectorStore();
   const fetchDeadlines = useDeadlinesStore((s) => s.fetch);
+  const habits = useHabitsStore((s) => s.items);
   const { items: timeline } = useTimelineItems();
   const { hash } = useLocation();
 
@@ -150,7 +200,10 @@ export function TodayPage() {
   );
   // Tasks with a due date, Notion assignments/exams and manual exam dates, within 2 weeks.
   const deadlines = useMemo(() => timeline.filter((i) => daysUntil(i.due, today) <= 14).slice(0, 6), [timeline, today]);
-  const doneCount = tasks.filter((t) => t.done).length;
+  // Today's checklist: tasks due today plus every habit.
+  const dueToday = tasks.filter((t) => t.due?.slice(0, 10) === today);
+  const checksTotal = dueToday.length + habits.length;
+  const checksDone = dueToday.filter((t) => t.done).length + habits.filter((h) => h.checks.includes(today)).length;
 
   const slides: Slide[] = useMemo(() => {
     const nextEvent = todayEvents[0];
@@ -210,17 +263,7 @@ export function TodayPage() {
 
   return (
     <div className="flex flex-col gap-10">
-      <div className="-mb-4 flex flex-wrap justify-between gap-3 text-sm text-muted-foreground">
-        <span>
-          <span className="mr-2 text-primary" aria-hidden>
-            ✳
-          </span>
-          오늘도, 한 칸씩 쌓는 중.
-        </span>
-        <span>
-          {new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' })} · 완료 {doneCount}개
-        </span>
-      </div>
+      <TodayHeader done={checksDone} total={checksTotal} today={today} />
 
       <Hero slides={slides} />
 
@@ -239,9 +282,10 @@ export function TodayPage() {
 
       <section aria-label="오늘 블록" className="flex flex-col gap-5">
         <SectionHead eyebrow="TODAY BLOCKS" title="오늘 블록" link={{ label: '주간 플랜', to: '/app/plan' }} />
+        <QuickPlan />
         <div className="relative h-[84px] overflow-hidden rounded-lg border border-border bg-card">
           {todayEvents.length === 0 && (
-            <p className="flex h-full items-center px-5 text-sm text-muted-foreground">오늘 시간이 정해진 일정이 없어요. 주간 플랜에서 블록을 잡을 수 있어요.</p>
+            <p className="flex h-full items-center px-5 text-sm text-muted-foreground">오늘 시간이 정해진 일정이 없어요. 위에 한 문장으로 적으면 블록으로 나눠 드려요.</p>
           )}
           {todayEvents.map((e) => {
             const [h, m] = (e.time ?? '0:0').split(':').map(Number);
@@ -251,7 +295,7 @@ export function TodayPage() {
               <div
                 key={e.id}
                 className="absolute top-3 bottom-3 overflow-hidden rounded-md bg-primary-muted px-2.5 py-2 text-xs font-bold text-primary"
-                style={{ left: `${left}%`, width: `${(1 / (DAY_END - DAY_START)) * 100}%`, minWidth: 80 }}
+                style={{ left: `${left}%`, width: `${((e.duration ?? 60) / 60 / (DAY_END - DAY_START)) * 100}%`, minWidth: 80 }}
               >
                 {e.time} {e.title}
               </div>
@@ -262,6 +306,11 @@ export function TodayPage() {
           <span>{String(DAY_START).padStart(2, '0')}:00</span>
           <span>{DAY_END}:00</span>
         </div>
+      </section>
+
+      <section aria-label="이번 주 습관" className="flex flex-col gap-5">
+        <SectionHead eyebrow="HABITS" title="이번 주 습관" />
+        <HabitGrid />
       </section>
 
       <section id="deadlines" aria-label="4주 마감" className="flex scroll-mt-24 flex-col gap-5">

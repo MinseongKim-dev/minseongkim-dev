@@ -34,6 +34,7 @@ const ENTITY_TYPES: Record<string, string> = {
   cpaths: 'CPATH',
   coaching: 'COACH',
   coachlogs: 'CLOG',
+  habits: 'HABIT',
 }
 
 Deno.serve(async (req) => {
@@ -129,7 +130,23 @@ Deno.serve(async (req) => {
 
     const body = await req.json()
     const { sort_key, custom_sort_key, ...rest } = body
-    const update: Record<string, unknown> = { data: rest }
+    // toItem() adds these to what the app reads; never store them inside data.
+    for (const k of ['id', 'userId', 'createdAt', 'updatedAt']) delete rest[k]
+
+    // PUT is a partial update: merge into the stored data. Replacing it wiped
+    // every field the caller left out (a task toggle sent only {done, status}
+    // and the task lost its title). Send a field as null to clear it.
+    const { data: existing, error: readError } = await supabase
+      .from('records')
+      .select('data')
+      .eq('id', itemId)
+      .eq('entity_type', entityType)
+      .single()
+    if (readError || !existing) return json({ error: 'Not found' }, 404)
+
+    const merged: Record<string, unknown> = { ...(existing.data as Record<string, unknown>), ...rest }
+    for (const [k, v] of Object.entries(merged)) if (v === null) delete merged[k]
+    const update: Record<string, unknown> = { data: merged }
     if (sort_key != null) update.sort_key = sort_key
     if (custom_sort_key != null) update.custom_sort_key = custom_sort_key
 
