@@ -129,7 +129,9 @@ Deno.serve(async (req) => {
     if (!itemId) return json({ error: 'id is required' }, 400)
 
     const body = await req.json()
-    const { sort_key, custom_sort_key, id: _id, userId: _u, createdAt: _c, updatedAt: _up, ...rest } = body
+    const { sort_key, custom_sort_key, ...rest } = body
+    // toItem() adds these to what the app reads; never store them inside data.
+    for (const k of ['id', 'userId', 'createdAt', 'updatedAt']) delete rest[k]
 
     // PUT is a partial update: merge into the stored data. Replacing it wiped
     // every field the caller left out (a task toggle sent only {done, status}
