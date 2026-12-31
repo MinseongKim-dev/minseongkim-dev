@@ -2,7 +2,8 @@ import Groq from 'npm:groq-sdk'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
 const groq = new Groq({ apiKey: Deno.env.get('GROQ_API_KEY')! })
-const MODEL = 'llama-3.3-70b-versatile'
+// llama-3.3-70b-versatile was shut down by Groq on Aug 16, 2026 (calls now 404).
+const MODEL = Deno.env.get('GROQ_MODEL') || 'openai/gpt-oss-120b'
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -41,6 +42,7 @@ Deno.serve(async (req) => {
   try {
     const response = await groq.chat.completions.create({
       model: MODEL,
+      reasoning_effort: 'low',
       max_tokens: 4096,
       messages: [{ role: 'system', content: systemPrompt }, ...messages],
     })
