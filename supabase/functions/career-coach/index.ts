@@ -2,7 +2,8 @@ import Groq from 'npm:groq-sdk'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
 const groq = new Groq({ apiKey: Deno.env.get('GROQ_API_KEY')! })
-const MODEL = 'llama-3.3-70b-versatile'
+// llama-3.3-70b-versatile was shut down by Groq on Aug 16, 2026 (calls now 404).
+const MODEL = Deno.env.get('GROQ_MODEL') || 'openai/gpt-oss-120b'
 
 const SYSTEM_PROMPT = `당신은 전문 커리어 전략가 AI입니다.
 사용자의 현재 상태와 목표를 분석하여 실용적이고 단계적인 커리어 로드맵을 제시합니다.
@@ -259,6 +260,7 @@ JSON 배열로 응답하세요. 각 항목: type(checkin/deviation_alert/opportu
 async function callAI(prompt: string, expectArray = false): Promise<unknown> {
   const response = await groq.chat.completions.create({
     model: MODEL,
+    reasoning_effort: 'low',
     max_tokens: 4096,
     messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: prompt }],
   })

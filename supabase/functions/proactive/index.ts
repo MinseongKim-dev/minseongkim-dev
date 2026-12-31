@@ -7,7 +7,8 @@ import Groq from 'npm:groq-sdk'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
 const groq = new Groq({ apiKey: Deno.env.get('GROQ_API_KEY')! })
-const MODEL = 'llama-3.3-70b-versatile'
+// llama-3.3-70b-versatile was shut down by Groq on Aug 16, 2026 (calls now 404).
+const MODEL = Deno.env.get('GROQ_MODEL') || 'openai/gpt-oss-120b'
 
 const OVERALL_PROMPT = `당신은 Node 앱의 AI 어시스턴트입니다.
 아침 브리핑을 아래 JSON 형식으로만 응답하세요:
@@ -248,7 +249,8 @@ async function generateOverallBriefing(
 ) {
   const response = await groq.chat.completions.create({
     model: MODEL,
-    max_tokens: 1024,
+    reasoning_effort: 'low',
+    max_tokens: 2048,
     messages: [
       { role: 'system', content: OVERALL_PROMPT },
       { role: 'user', content: JSON.stringify({ today, todayEvents: ctx.todayEvents, pendingTasks: ctx.pendingTasks, deadlines: ctx.deadlines, projects: ctx.projects, recentWorkouts: ctx.recentWorkouts }) },
@@ -288,7 +290,8 @@ async function generateSpecialistInsight(
   const system = SPECIALIST_PROMPT.replace('{systemPrompt}', sysPrompt)
   const response = await groq.chat.completions.create({
     model: MODEL,
-    max_tokens: 512,
+    reasoning_effort: 'low',
+    max_tokens: 1024,
     messages: [
       { role: 'system', content: system },
       { role: 'user', content: JSON.stringify({ today, ...dCtx }) },

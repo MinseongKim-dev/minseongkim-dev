@@ -12,7 +12,8 @@ import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { sanitize } from './sanitize.ts'
 
 const groq = new Groq({ apiKey: Deno.env.get('GROQ_API_KEY')! })
-const MODEL = 'llama-3.3-70b-versatile'
+// llama-3.3-70b-versatile was shut down by Groq on Aug 16, 2026 (calls now 404).
+const MODEL = Deno.env.get('GROQ_MODEL') || 'openai/gpt-oss-120b'
 
 const SYSTEM_PROMPT = `너는 하루 일정을 시간 블록으로 나누는 도우미야.
 사용자가 한 문장으로 하루 계획을 적으면, 아래 JSON 하나로만 답해.
@@ -45,7 +46,8 @@ Deno.serve(async (req) => {
   try {
     const res = await groq.chat.completions.create({
       model: MODEL,
-      max_tokens: 800,
+      reasoning_effort: 'low',
+      max_tokens: 2000,
       temperature: 0.2,
       response_format: { type: 'json_object' },
       messages: [
