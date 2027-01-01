@@ -9,12 +9,28 @@ export interface BriefingHighlight {
   priority: 'high' | 'medium' | 'low';
 }
 
+/** Sunday only: the seven days before the briefing. */
+export interface WeeklyReview {
+  from: string;
+  to: string;
+  tasksDone: number;
+  habitChecks: number;
+  habits: { name: string; days: number }[];
+  booksFinished: string[];
+  commits: number;
+  deploys: number;
+  projects: { name: string; commits: number; deploys: number }[];
+  review?: string;
+  nextFocus?: string;
+}
+
 export interface DailyBriefing {
   greeting?: string;
   summary?: string;
   highlights?: BriefingHighlight[];
   suggestions?: string[];
   motivationalNote?: string;
+  weekly?: WeeklyReview;
 }
 
 export interface BriefingRecord {

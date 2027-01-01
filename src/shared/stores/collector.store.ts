@@ -35,6 +35,8 @@ export interface ProjectSummary extends TrackedProject {
   lastCi?: ProjectEvent;
   openPrs: number;
   stale: boolean;
+  /** Every collected event for this project, newest first. */
+  events: ProjectEvent[];
 }
 
 export type NewProject = Pick<TrackedProject, 'name' | 'github_repo' | 'vercel_project' | 'is_public'>;
@@ -76,6 +78,7 @@ function summarize(projects: TrackedProject[], events: ProjectEvent[]): ProjectS
       lastCi: first('ci'),
       openPrs: mine.filter((e) => e.kind === 'pr' && (e.status === 'open' || e.status === 'draft')).length,
       stale: last > 0 && now - last > STALE_DAYS * 86_400_000,
+      events: mine,
     };
   });
 }

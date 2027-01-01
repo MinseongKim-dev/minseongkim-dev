@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { localDate, addDays } from '@/lib/time';
 import { cn } from '@/lib/utils';
-import { useBriefingStore, type BriefingHighlight } from '@/shared/stores/briefing.store';
+import { useBriefingStore, type BriefingHighlight, type WeeklyReview } from '@/shared/stores/briefing.store';
 
 const TYPE_LABEL: Record<BriefingHighlight['type'], string> = {
   schedule: '일정',
@@ -12,6 +12,58 @@ const TYPE_LABEL: Record<BriefingHighlight['type'], string> = {
   health: '건강',
   career: '커리어',
 };
+
+const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
+
+function WeeklyBlock({ w }: { w: WeeklyReview }) {
+  const stats = [
+    { label: '끝낸 할 일', value: w.tasksDone },
+    { label: '습관 체크', value: w.habitChecks },
+    { label: '다 읽은 책', value: w.booksFinished.length },
+    { label: '커밋', value: w.commits },
+  ];
+  const top = w.projects[0];
+  const bestHabit = w.habits.find((h) => h.days > 0);
+  return (
+    <div className="flex flex-col gap-3 border-t border-border pt-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="text-sm font-black">지난주 돌아보기</span>
+        <span className="font-mono text-xs text-subtle-foreground">
+          {md(w.from)} – {md(w.to)}
+        </span>
+      </div>
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {stats.map((s) => (
+          <div key={s.label} className="rounded-lg bg-muted px-3 py-2.5">
+            <dt className="text-xs text-muted-foreground">{s.label}</dt>
+            <dd className="font-heading text-2xl font-black">{s.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {(top || bestHabit || w.booksFinished.length > 0) && (
+        <ul className="flex flex-col gap-1 text-[13px] text-muted-foreground">
+          {top && (
+            <li>
+              가장 많이 움직인 프로젝트: <b className="text-foreground">{top.name}</b> (커밋 {top.commits}, 배포 {top.deploys})
+            </li>
+          )}
+          {bestHabit && (
+            <li>
+              가장 꾸준한 습관: <b className="text-foreground">{bestHabit.name}</b> 7일 중 {bestHabit.days}일
+            </li>
+          )}
+          {w.booksFinished.length > 0 && <li>다 읽은 책: {w.booksFinished.join(', ')}</li>}
+        </ul>
+      )}
+      {w.review && <p className="text-[15px] leading-relaxed">{w.review}</p>}
+      {w.nextFocus && (
+        <p className="rounded-lg border border-primary/40 bg-primary-muted px-3 py-2 text-sm">
+          <span className="font-bold text-primary">이번 주 초점</span> {w.nextFocus}
+        </p>
+      )}
+    </div>
+  );
+}
 
 /**
  * The 07:00 AI briefing (proactive function), shown on Today. Hidden when the
@@ -55,6 +107,7 @@ export function MorningBriefing() {
           ))}
         </ul>
       )}
+      {b.weekly && <WeeklyBlock w={b.weekly} />}
       {suggestions.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {suggestions.map((s, i) => (
