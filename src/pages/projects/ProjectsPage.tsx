@@ -7,6 +7,8 @@ import { timeAgo } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import { SectionHead } from '@/shared/ui/SectionHead';
 import { useToastStore } from '@/shared/stores/toast.store';
+import { useDeadlinesStore } from '@/shared/stores/deadlines.store';
+import { ProjectCards, ProjectTimeline } from './ProjectOverview';
 import {
   SUGGESTED_PROJECTS,
   useCollectorStore,
@@ -213,11 +215,13 @@ function AddProjectForm({ onDone }: { onDone: () => void }) {
 export function ProjectsPage() {
   const { projects, runs, loading, collecting, notReady, error, fetch, addProjects, archiveProject, collectNow } = useCollectorStore();
   const toast = useToastStore((s) => s.add);
+  const { items: deadlines, fetch: fetchDeadlines } = useDeadlinesStore();
   const [adding, setAdding] = useState(false);
 
   useEffect(() => {
     fetch();
-  }, [fetch]);
+    fetchDeadlines();
+  }, [fetch, fetchDeadlines]);
 
   async function onCollect() {
     try {
@@ -276,6 +280,20 @@ export function ProjectsPage() {
           <CollectorStatus runs={runs} />
           {error && <p className="text-sm text-danger">{error}</p>}
           {adding && <AddProjectForm onDone={() => setAdding(false)} />}
+
+          {projects.length > 0 && (
+            <>
+              <section aria-label="프로젝트 요약" className="flex flex-col gap-3">
+                <h2 className="text-lg font-black">한눈에 보기</h2>
+                <ProjectCards projects={projects} />
+              </section>
+              <section aria-label="프로젝트 타임라인" className="flex flex-col gap-3">
+                <h2 className="text-lg font-black">지난 3주와 다음 한 주</h2>
+                <ProjectTimeline projects={projects} deadlines={deadlines} />
+              </section>
+              <h2 className="-mb-4 text-lg font-black">자세히</h2>
+            </>
+          )}
 
           <Card className="overflow-x-auto p-0">
             <table className="w-full min-w-[860px] border-separate border-spacing-0">

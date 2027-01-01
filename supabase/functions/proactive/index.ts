@@ -5,6 +5,7 @@
  */
 import Groq from 'npm:groq-sdk'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
+import { WEEKLY_PROMPT, isEmptyWeek, isSunday, weekStats, type WeeklyStats } from './weekly.ts'
 
 const groq = new Groq({ apiKey: Deno.env.get('GROQ_API_KEY')! })
 // llama-3.3-70b-versatile was shut down by Groq on Aug 16, 2026 (calls now 404).
@@ -78,8 +79,11 @@ async function runForUser(
     data: { type: 'trigger_signals', date: today, signals },
   })
 
+  // Sunday: a review of the past seven days rides along with the briefing.
+  const weekly = isSunday(today) ? await buildWeekly(supabase, userId, today).catch(() => null) : null
+
   // Overall morning briefing
-  await generateOverallBriefing(supabase, userId, today, ctx)
+  await generateOverallBriefing(supabase, userId, today, ctx, weekly)
 
   // Per-domain specialist insights
   const domainContexts: Record<string, Record<string, unknown>> = {
@@ -241,11 +245,71 @@ function computeSignals(ctx: ReturnType<typeof buildContext> extends Promise<inf
   return { tasks: tasks.slice(0, 3), health, finance: finance.slice(0, 5), schedule: schedule.slice(0, 5), learning: [], career: career.slice(0, 5), relationships: [], recoveryScore, sleepDebt }
 }
 
+type WeeklyReview = WeeklyStats & { review?: string; nextFocus?: string }
+
+async function buildWeekly(
+  supabase: ReturnType<typeof createClient>,
+  userId: string,
+  today: string,
+): Promise<WeeklyReview | null> {
+  // The week in Korean time: today-7 00:00 up to today 00:00.
+  const start = `${addDays(today, -7)}T00:00:00+09:00`
+  const end = `${today}T00:00:00+09:00`
+  const [tasks, habits, books, projects] = await Promise.all([
+    supabase.from('records').select('data').eq('user_id', userId).eq('entity_type', 'TASK')
+      .eq('data->>done', 'true').gte('updated_at', start).lt('updated_at', end).limit(200),
+    supabase.from('records').select('data').eq('user_id', userId).eq('entity_type', 'HABIT').limit(50),
+    supabase.from('records').select('data').eq('user_id', userId).eq('entity_type', 'BOOK')
+      .eq('data->>status', 'completed').limit(200),
+    supabase.from('tracked_projects').select('id, name').eq('user_id', userId).eq('archived', false),
+  ])
+  const projectRows = (projects.data ?? []) as Array<{ id: string; name: string }>
+  const events = projectRows.length
+    ? (await supabase.from('project_events').select('project_id, kind, status, occurred_at')
+        .in('project_id', projectRows.map((p) => p.id)).in('kind', ['commit', 'deploy'])
+        .gte('occurred_at', start).lt('occurred_at', end).limit(1000)).data ?? []
+    : []
+  const data = (res: { data: Array<{ data: unknown }> | null }) => (res.data ?? []).map((r) => r.data as Record<string, unknown>)
+
+  const stats = weekStats({
+    tasksDone: data(tasks),
+    habits: data(habits),
+    books: data(books),
+    projects: projectRows,
+    events: events as WeeklyInputEvent[],
+  }, today)
+  if (isEmptyWeek(stats)) return stats
+
+  try {
+    const response = await groq.chat.completions.create({
+      model: MODEL,
+      reasoning_effort: 'low',
+      max_tokens: 1024,
+      messages: [
+        { role: 'system', content: WEEKLY_PROMPT },
+        { role: 'user', content: JSON.stringify(stats) },
+      ],
+    })
+    const parsed = parseJson(response.choices[0].message.content ?? '') as { review?: unknown; nextFocus?: unknown } | null
+    return {
+      ...stats,
+      review: typeof parsed?.review === 'string' ? parsed.review : undefined,
+      nextFocus: typeof parsed?.nextFocus === 'string' ? parsed.nextFocus : undefined,
+    }
+  } catch {
+    // The numbers still stand without the written review.
+    return stats
+  }
+}
+
+interface WeeklyInputEvent { project_id: string; kind: string; status: string | null; occurred_at: string }
+
 async function generateOverallBriefing(
   supabase: ReturnType<typeof createClient>,
   userId: string,
   today: string,
   ctx: Record<string, unknown>,
+  weekly: WeeklyReview | null = null,
 ) {
   const response = await groq.chat.completions.create({
     model: MODEL,
@@ -257,7 +321,8 @@ async function generateOverallBriefing(
     ],
   })
   const raw = response.choices[0].message.content ?? ''
-  const briefing = parseJson(raw) ?? { summary: raw }
+  const briefing = (parseJson(raw) ?? { summary: raw }) as Record<string, unknown>
+  if (weekly) briefing.weekly = weekly
 
   await supabase.from('records').insert({
     user_id: userId,
