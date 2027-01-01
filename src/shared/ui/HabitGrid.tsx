@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { localDate, weekDates } from '@/lib/time';
 import { streak, useHabitsStore, type Habit } from '@/shared/stores/habits.store';
 import { useToastStore } from '@/shared/stores/toast.store';
+import { DrawCheck } from './DrawCheck';
 
 const DAY_LABEL = ['월', '화', '수', '목', '금', '토', '일'];
 const STARTERS = ['알고리즘 1문제', '운동 30분', '영어 단어', '독서 20쪽'];
@@ -57,7 +58,7 @@ function HabitRow({ habit, days, today }: { habit: Habit; days: string[]; today:
                 popped?.date === d && on && 'animate-pop',
               )}
             >
-              {on ? <Check className="h-4 w-4" aria-hidden /> : DAY_LABEL[i]}
+              {on ? popped?.date === d ? <DrawCheck /> : <Check className="h-4 w-4" aria-hidden /> : DAY_LABEL[i]}
             </button>
           );
         })}

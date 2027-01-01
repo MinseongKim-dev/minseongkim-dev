@@ -37,6 +37,7 @@ export interface LearningGoal {
   category: string;
   progress: number;
   targetDate?: string;
+  createdAt?: string;
 }
 
 export type BookStatus = 'reading' | 'completed' | 'wishlist';
@@ -88,7 +89,8 @@ interface LearningStore {
   updateGoal: (id: string, data: Partial<LearningGoal>) => Promise<void>;
   removeGoal: (id: string) => Promise<void>;
   addBook: (data: Omit<Book, 'id'>) => Promise<void>;
-  updateBook: (id: string, data: BookPatch) => Promise<void>;
+  /** Resolves true once saved; a failure rolls back and shows a toast. */
+  updateBook: (id: string, data: BookPatch) => Promise<boolean>;
   removeBook: (id: string) => Promise<void>;
   addStudyLog: (data: Omit<StudyLog, 'id'>) => Promise<void>;
   removeStudyLog: (id: string) => Promise<void>;
@@ -158,10 +160,14 @@ export const useLearningStore = create<LearningStore>((set, get) => ({
   updateBook: async (id, data) => {
     const before = get().books.find((b) => b.id === id);
     set((s) => ({ books: s.books.map((b) => (b.id === id ? applyPatch(b, data) : b)) }));
-    await api.put<Book>(`/books/${id}`, data).catch((err) => {
-      if (before) set((s) => ({ books: s.books.map((b) => (b.id === id ? before : b)) }));
-      useToastStore.getState().add(err instanceof Error ? err.message : '책 정보를 저장하지 못했어요');
-    });
+    return api.put<Book>(`/books/${id}`, data).then(
+      () => true,
+      (err) => {
+        if (before) set((s) => ({ books: s.books.map((b) => (b.id === id ? before : b)) }));
+        useToastStore.getState().add(err instanceof Error ? err.message : '책 정보를 저장하지 못했어요');
+        return false;
+      },
+    );
   },
 
   removeBook: async (id) => {

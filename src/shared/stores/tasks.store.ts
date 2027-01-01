@@ -32,7 +32,8 @@ interface TasksStore {
   loading: boolean;
   fetch: () => Promise<void>;
   add: (data: { title: string; priority: Priority; due?: string; tags?: string[]; parentTaskId?: string; projectId?: string; goalId?: string }) => Promise<void>;
-  toggle: (id: string, done: boolean) => Promise<void>;
+  /** Resolves true once the server saved it; a failure rolls back and shows a toast. */
+  toggle: (id: string, done: boolean) => Promise<boolean>;
   setStatus: (id: string, status: TaskStatus) => Promise<void>;
   updateTask: (id: string, data: Partial<Omit<Task, 'id'>>) => Promise<void>;
   remove: (id: string) => Promise<void>;
@@ -73,10 +74,14 @@ export const useTasksStore = create<TasksStore>((set) => ({
   toggle: async (id, done) => {
     const status: TaskStatus = done ? 'done' : 'todo';
     set((s) => ({ items: s.items.map((t) => (t.id === id ? { ...t, done, status } : t)) }));
-    await api.put<Task>(`/tasks/${id}`, { done, status }).catch((err) => {
-      set((s) => ({ items: s.items.map((t) => (t.id === id ? { ...t, done: !done, status: done ? 'todo' : 'done' } : t)) }));
-      useToastStore.getState().add(err instanceof Error ? err.message : '업데이트에 실패했습니다');
-    });
+    return api.put<Task>(`/tasks/${id}`, { done, status }).then(
+      () => true,
+      (err) => {
+        set((s) => ({ items: s.items.map((t) => (t.id === id ? { ...t, done: !done, status: done ? 'todo' : 'done' } : t)) }));
+        useToastStore.getState().add(err instanceof Error ? err.message : '업데이트에 실패했습니다');
+        return false;
+      },
+    );
   },
 
   setStatus: async (id, status) => {

@@ -156,10 +156,20 @@
   30% { box-shadow: 0 0 0 4px rgb(78 235 184 / 0.3), 0 0 28px rgb(78 235 184 / 0.35); }
   100% { box-shadow: 0 0 0 0 rgb(78 235 184 / 0); }
 }
+@keyframes node-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes node-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 @layer utilities {
   .animate-pop { animation: node-pop 180ms ease-out; }
   .animate-glow { animation: node-glow 600ms ease-out; }
+  .animate-draw { stroke-dasharray: 1; stroke-dashoffset: 0; animation: node-draw 320ms ease-out both; }
+  .animate-rise { animation: node-rise 200ms ease-out both; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .animate-pop, .animate-glow { animation: none; }
+  .animate-pop, .animate-glow, .animate-draw, .animate-rise { animation: none; }
 }

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Star } from 'lucide-react';
-import { STATUS_LABEL, bookYears, yearStats } from '@/lib/books';
+import { LayoutGrid, List, Search, Star } from 'lucide-react';
+import { STATUS_LABEL, bookYears, filterShelf, yearStats } from '@/lib/books';
 import { localDate } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import { Eyebrow, SectionHead } from '@/shared/ui/SectionHead';
+import { Skeleton } from '@/shared/ui/Skeleton';
+import { useCountUp } from '@/shared/hooks/useCountUp';
 import { useLearningStore, type Book, type BookStatus } from '@/shared/stores/learning.store';
 import { BookCover } from './BookCover';
 import { BookSearch } from './BookSearch';
@@ -17,6 +19,8 @@ function YearCard({ books, year, onYear, years }: { books: Book[]; year: number;
   const thisYear = Number(today.slice(0, 4));
   const thisMonth = Number(today.slice(5, 7));
   const peak = Math.max(1, ...s.monthly);
+  const doneShown = useCountUp(s.completed.length);
+  const pagesShown = useCountUp(s.pages, 800);
 
   return (
     <section aria-label={`${year}년 독서`} className="overflow-hidden rounded-xl border border-border bg-hero">
@@ -27,12 +31,12 @@ function YearCard({ books, year, onYear, years }: { books: Book[]; year: number;
             {year} READING
           </Eyebrow>
           <h2 className="font-heading text-[34px] leading-[1.12] font-black tracking-[-0.03em] md:text-[46px]">
-            {year}년, <span className="text-primary">{s.completed.length}권</span>
+            {year}년, <span className="text-primary">{doneShown}권</span>
             <br />
             다 읽었어요.
           </h2>
           <p className="text-muted-foreground">
-            {s.pages > 0 ? `모두 ${s.pages.toLocaleString()}쪽이에요.` : '쪽수가 있는 책을 담으면 읽은 쪽수도 세어 드려요.'}
+            {s.pages > 0 ? `모두 ${pagesShown.toLocaleString()}쪽이에요.` : '쪽수가 있는 책을 담으면 읽은 쪽수도 세어 드려요.'}
           </p>
           {years.length > 1 && (
             <div role="group" aria-label="연도 선택" className="flex flex-wrap gap-2">
@@ -97,15 +101,94 @@ function YearCard({ books, year, onYear, years }: { books: Book[]; year: number;
 }
 
 type ShelfTab = BookStatus | 'all';
+type ShelfView = 'grid' | 'list';
 const TABS: ShelfTab[] = ['reading', 'completed', 'wishlist', 'all'];
+const VIEW_KEY = 'library-view';
+
+function readView(): ShelfView {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid';
+  } catch {
+    return 'grid';
+  }
+}
+
+function Stars({ n, size }: { n: number; size: number }) {
+  return (
+    <span className="flex" aria-label={`별점 ${n}점`}>
+      {Array.from({ length: n }, (_, i) => (
+        <Star key={i} size={size} aria-hidden className="fill-warning text-warning" />
+      ))}
+    </span>
+  );
+}
+
+function GridShelf({ books, onOpen }: { books: Book[]; onOpen: (b: Book) => void }) {
+  return (
+    <ul className="grid grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
+      {books.map((b) => (
+        <li key={b.id}>
+          <button
+            type="button"
+            onClick={() => onOpen(b)}
+            className="group flex w-full flex-col gap-2 text-left transition-transform duration-200 hover:-translate-y-1 active:scale-[0.97] motion-reduce:transform-none"
+          >
+            <BookCover title={b.title} cover={b.cover} />
+            {b.status === 'reading' && (
+              <div className="h-1 w-full overflow-hidden rounded-full bg-input" aria-hidden>
+                <div className="h-full bg-primary" style={{ width: `${b.progress ?? 0}%` }} />
+              </div>
+            )}
+            <span className="line-clamp-2 text-[13px] leading-snug font-bold group-hover:text-primary">{b.title}</span>
+            {b.status === 'completed' && b.rating ? <Stars n={b.rating} size={11} /> : null}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ListShelf({ books, onOpen }: { books: Book[]; onOpen: (b: Book) => void }) {
+  return (
+    <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+      {books.map((b) => (
+        <li key={b.id}>
+          <button type="button" onClick={() => onOpen(b)} className="group flex w-full items-center gap-4 px-4 py-3 text-left hover:bg-muted/50">
+            <div className="w-9 shrink-0">
+              <BookCover title={b.title} cover={b.cover} className="shadow-none" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate font-bold group-hover:text-primary">{b.title}</div>
+              <div className="truncate text-xs text-muted-foreground">{b.author ?? '지은이 모름'}</div>
+            </div>
+            <div className="flex shrink-0 flex-col items-end gap-1 text-xs">
+              <span className="font-bold text-muted-foreground">{STATUS_LABEL[b.status]}</span>
+              {b.status === 'reading' && <span className="font-eyebrow text-primary">{b.progress ?? 0}%</span>}
+              {b.status === 'completed' && (b.rating ? <Stars n={b.rating} size={11} /> : b.finishedAt && <span className="text-subtle-foreground">{b.finishedAt}</span>)}
+            </div>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function Shelf({ books, onOpen }: { books: Book[]; onOpen: (b: Book) => void }) {
   const [picked, setTab] = useState<ShelfTab | null>(null);
+  const [query, setQuery] = useState('');
+  const [view, setViewState] = useState<ShelfView>(readView);
   const tab: ShelfTab = picked ?? (books.some((b) => b.status === 'reading') ? 'reading' : 'all');
   const count = (t: ShelfTab) => (t === 'all' ? books.length : books.filter((b) => b.status === t).length);
-  const shown = (tab === 'all' ? books : books.filter((b) => b.status === tab)).slice().sort((a, b) =>
-    (b.finishedAt ?? b.startedAt ?? b.createdAt ?? '').localeCompare(a.finishedAt ?? a.startedAt ?? a.createdAt ?? ''),
-  );
+  const shown = filterShelf(books, tab, query);
+
+  function setView(v: ShelfView) {
+    setViewState(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      /* private mode: keep it for this visit only */
+    }
+  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -128,38 +211,69 @@ function Shelf({ books, onOpen }: { books: Book[]; onOpen: (b: Book) => void }) 
         ))}
       </div>
 
+      <div className="flex items-center gap-3">
+        <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md border border-input bg-background px-3 focus-within:outline-2 focus-within:outline-primary">
+          <Search size={16} aria-hidden className="shrink-0 text-subtle-foreground" />
+          <span className="sr-only">책장에서 찾기</span>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="제목이나 지은이로 찾기"
+            className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-subtle-foreground"
+          />
+        </label>
+        <span className="hidden font-mono text-xs whitespace-nowrap text-muted-foreground sm:inline">{shown.length}권</span>
+        <div role="group" aria-label="보기 방식" className="flex shrink-0 rounded-md border border-input p-0.5">
+          {(
+            [
+              ['grid', '표지로 보기', LayoutGrid],
+              ['list', '목록으로 보기', List],
+            ] as const
+          ).map(([v, label, Icon]) => (
+            <button
+              key={v}
+              type="button"
+              aria-label={label}
+              aria-pressed={view === v}
+              onClick={() => setView(v)}
+              className={cn('grid size-10 place-items-center rounded-[5px]', view === v ? 'bg-muted text-foreground' : 'text-subtle-foreground hover:text-foreground')}
+            >
+              <Icon size={16} aria-hidden />
+            </button>
+          ))}
+        </div>
+      </div>
+
       {shown.length === 0 ? (
         <p className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground">
-          {tab === 'reading' ? '지금 읽는 책이 없어요. 위에서 찾아 담아 보세요.' : '아직 비어 있어요. 위에서 책을 찾아 담아 보세요.'}
+          {query.trim()
+            ? `'${query.trim()}'에 맞는 책이 이 칸에 없어요.`
+            : tab === 'reading'
+              ? '지금 읽는 책이 없어요. 위에서 찾아 담아 보세요.'
+              : '아직 비어 있어요. 위에서 책을 찾아 담아 보세요.'}
         </p>
+      ) : view === 'grid' ? (
+        <GridShelf books={shown} onOpen={onOpen} />
       ) : (
-        <ul className="grid grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
-          {shown.map((b) => (
-            <li key={b.id}>
-              <button
-                type="button"
-                onClick={() => onOpen(b)}
-                className="group flex w-full flex-col gap-2 text-left transition-transform duration-200 hover:-translate-y-1 active:scale-[0.97] motion-reduce:transform-none"
-              >
-                <BookCover title={b.title} cover={b.cover} />
-                {b.status === 'reading' && (
-                  <div className="h-1 w-full overflow-hidden rounded-full bg-input" aria-hidden>
-                    <div className="h-full bg-primary" style={{ width: `${b.progress ?? 0}%` }} />
-                  </div>
-                )}
-                <span className="line-clamp-2 text-[13px] leading-snug font-bold group-hover:text-primary">{b.title}</span>
-                {b.status === 'completed' && b.rating ? (
-                  <span className="flex" aria-label={`별점 ${b.rating}점`}>
-                    {Array.from({ length: b.rating }, (_, i) => (
-                      <Star key={i} size={11} aria-hidden className="fill-warning text-warning" />
-                    ))}
-                  </span>
-                ) : null}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <ListShelf books={shown} onOpen={onOpen} />
       )}
+    </div>
+  );
+}
+
+function ShelfSkeleton() {
+  return (
+    <div className="flex flex-col gap-5" aria-label="책장을 불러오는 중이에요">
+      <Skeleton className="h-11 w-full" />
+      <div className="grid grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
+        {Array.from({ length: 6 }, (_, i) => (
+          <div key={i} className="flex flex-col gap-2">
+            <Skeleton className="aspect-[2/3] w-full" />
+            <Skeleton className="h-3 w-3/4" />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -188,7 +302,7 @@ export function LibraryPage() {
 
       <section className="flex flex-col gap-5">
         <SectionHead eyebrow="MY SHELF" title="내 책장" />
-        {loading && books.length === 0 ? <p className="text-sm text-muted-foreground">책장을 불러오는 중이에요.</p> : <Shelf books={books} onOpen={(b) => setOpenId(b.id)} />}
+        {loading && books.length === 0 ? <ShelfSkeleton /> : <Shelf books={books} onOpen={(b) => setOpenId(b.id)} />}
       </section>
 
       {open && <BookSheet key={open.id} book={open} onClose={close} />}

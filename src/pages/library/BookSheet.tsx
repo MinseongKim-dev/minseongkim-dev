@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { Star, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { statusPatch } from '@/lib/books';
+import { STATUS_LABEL, statusPatch } from '@/lib/books';
 import { localDate } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import { useLearningStore, type Book } from '@/shared/stores/learning.store';
+import { useToastStore } from '@/shared/stores/toast.store';
 import { BookCover } from './BookCover';
 import { StatusPicker } from './BookSearch';
 
 export function BookSheet({ book, onClose }: { book: Book; onClose: () => void }) {
   const { updateBook, removeBook } = useLearningStore();
+  const toast = useToastStore((s) => s.add);
   const [note, setNote] = useState(book.note ?? '');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -55,7 +57,13 @@ export function BookSheet({ book, onClose }: { book: Book; onClose: () => void }
         </div>
 
         <div className="mt-5 flex flex-col gap-5">
-          <StatusPicker value={book.status} onChange={(s) => updateBook(book.id, statusPatch(book, s, localDate()))} label="읽기 상태" />
+          <StatusPicker
+            value={book.status}
+            onChange={async (s) => {
+              if (await updateBook(book.id, statusPatch(book, s, localDate()))) toast(`'${book.title}' 저장했어요 · ${STATUS_LABEL[s]}`, 'success');
+            }}
+            label="읽기 상태"
+          />
 
           {book.status === 'reading' && (
             <div className="flex flex-col gap-2">
