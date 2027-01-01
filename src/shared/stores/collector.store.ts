@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { supabase } from '@/lib/supabase';
 import { useDeadlinesStore } from './deadlines.store';
+import { summarize } from '@/lib/projects';
 
 export interface TrackedProject {
   id: string;
@@ -34,6 +35,9 @@ export interface ProjectSummary extends TrackedProject {
   lastDeploy?: ProjectEvent;
   lastCi?: ProjectEvent;
   openPrs: number;
+  /** When the newest commit landed. Project status counts commits only, not CI runs or deploys. */
+  lastCommitAt: string | null;
+  /** No commit for more than two weeks. */
   stale: boolean;
   /** Every collected event for this project, newest first. */
   events: ProjectEvent[];
@@ -49,8 +53,6 @@ export const SUGGESTED_PROJECTS: NewProject[] = [
   { name: '알고리즘 풀이', github_repo: 'MinseongKim-dev/algorithm-practice', vercel_project: null, is_public: false },
 ];
 
-const STALE_DAYS = 14;
-
 interface CollectorStore {
   projects: ProjectSummary[];
   runs: CollectorRun[];
@@ -63,24 +65,6 @@ interface CollectorStore {
   addProjects: (items: NewProject[]) => Promise<void>;
   archiveProject: (id: string) => Promise<void>;
   collectNow: () => Promise<string>;
-}
-
-function summarize(projects: TrackedProject[], events: ProjectEvent[]): ProjectSummary[] {
-  const now = Date.now();
-  return projects.map((p) => {
-    const mine = events.filter((e) => e.project_id === p.id);
-    const first = (kind: ProjectEvent['kind']) => mine.find((e) => e.kind === kind);
-    const last = p.last_activity_at ? new Date(p.last_activity_at).getTime() : 0;
-    return {
-      ...p,
-      lastCommit: first('commit'),
-      lastDeploy: first('deploy'),
-      lastCi: first('ci'),
-      openPrs: mine.filter((e) => e.kind === 'pr' && (e.status === 'open' || e.status === 'draft')).length,
-      stale: last > 0 && now - last > STALE_DAYS * 86_400_000,
-      events: mine,
-    };
-  });
 }
 
 function isMissingTable(message: string) {

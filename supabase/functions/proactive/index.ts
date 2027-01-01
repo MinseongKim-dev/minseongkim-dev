@@ -23,7 +23,7 @@ const OVERALL_PROMPT = `당신은 Node 앱의 AI 어시스턴트입니다.
 규칙:
 - highlights는 최대 3개, 가장 급한 것부터. 사실은 입력에 있는 것만 쓰고 지어내지 마세요.
 - deadlines에 7일 안 마감(과제·시험·자격증·할 일)이 있으면 가장 가까운 것을 deadline 하이라이트로 넣으세요. D-day를 숫자로 쓰세요.
-- projects에서 배포 실패(lastDeploy.status가 error)나 2주 넘게 멈춘(stale) 프로젝트가 있으면 project 하이라이트로 넣으세요.
+- projects에서 배포 실패(lastDeploy.status가 error)나 2주 넘게 커밋이 없는(stale) 프로젝트가 있으면 project 하이라이트로 넣으세요.
 - suggestions는 오늘 바로 할 수 있는 행동 2개, 각 30자 안쪽.`
 
 const SPECIALIST_PROMPT = `{systemPrompt}
@@ -125,8 +125,8 @@ async function buildContext(
   const projectRows = (projects.data ?? []) as Array<{ id: string; name: string; last_activity_at: string | null }>
   const projectEvents = projectRows.length
     ? (await supabase.from('project_events').select('project_id, kind, title, status, occurred_at')
-        .in('project_id', projectRows.map((p) => p.id)).in('kind', ['deploy', 'pr'])
-        .order('occurred_at', { ascending: false }).limit(300)).data ?? []
+        .in('project_id', projectRows.map((p) => p.id)).in('kind', ['deploy', 'pr', 'commit'])
+        .order('occurred_at', { ascending: false }).limit(500)).data ?? []
     : []
 
   const extract = (res: { data: Array<{ data: unknown }> | null }) =>
@@ -164,7 +164,9 @@ function summarizeProjects(
   return projects.map((p) => {
     const mine = events.filter((e) => e.project_id === p.id)
     const deploy = mine.find((e) => e.kind === 'deploy')
-    const idleDays = p.last_activity_at ? daysBetween(p.last_activity_at.slice(0, 10), today) : null
+    // Idle time counts commits only; scheduled CI runs and deploys don't mean work happened.
+    const commit = mine.find((e) => e.kind === 'commit')
+    const idleDays = commit ? daysBetween(kstDate(Date.parse(commit.occurred_at)), today) : null
     return {
       name: p.name,
       idleDays,

@@ -75,7 +75,7 @@ function ProjectRow({ p, onArchive }: { p: ProjectSummary; onArchive: (p: Projec
               {p.github_repo} <ExternalLink size={11} aria-hidden />
             </a>
           )}
-          <span className="text-xs text-subtle-foreground">마지막 활동 {timeAgo(p.last_activity_at)}</span>
+          <span className="text-xs text-subtle-foreground">마지막 커밋 {timeAgo(p.lastCommitAt)}</span>
         </div>
       </td>
       <td className="border-b border-border px-4 py-4">
