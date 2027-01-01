@@ -62,29 +62,35 @@ export function fromOpenLibrary(json: unknown): BookHit[] {
     .filter((h): h is BookHit => h !== null);
 }
 
-/** Search Google Books, then Open Library if that fails or finds nothing. */
-export async function searchBooks(q: string, signal?: AbortSignal): Promise<BookHit[]> {
-  const query = encodeURIComponent(q.trim());
-  if (!query) return [];
-  const key = import.meta.env.VITE_GOOGLE_BOOKS_KEY as string | undefined;
-  try {
-    const res = await fetch(
-      `https://www.googleapis.com/books/v1/volumes?q=${query}&maxResults=12&printType=books${key ? `&key=${key}` : ''}`,
-      { signal },
-    );
-    if (res.ok) {
-      const hits = fromGoogle(await res.json());
-      if (hits.length) return hits;
-    }
-  } catch (err) {
-    if ((err as Error).name === 'AbortError') throw err;
-  }
+async function openLibrary(query: string, signal?: AbortSignal): Promise<BookHit[]> {
   const res = await fetch(
     `https://openlibrary.org/search.json?q=${query}&limit=12&fields=title,author_name,cover_i,number_of_pages_median,isbn`,
     { signal },
   );
   if (!res.ok) throw new Error('책을 검색하지 못했어요');
   return fromOpenLibrary(await res.json());
+}
+
+/**
+ * Search Open Library (no key needed). Google Books' keyless quota is 0, so it is
+ * used only when VITE_GOOGLE_BOOKS_KEY is set, with Open Library as the fallback.
+ */
+export async function searchBooks(q: string, signal?: AbortSignal): Promise<BookHit[]> {
+  const query = encodeURIComponent(q.trim());
+  if (!query) return [];
+  const key = import.meta.env.VITE_GOOGLE_BOOKS_KEY as string | undefined;
+  if (key) {
+    try {
+      const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${query}&maxResults=12&printType=books&key=${key}`, { signal });
+      if (res.ok) {
+        const hits = fromGoogle(await res.json());
+        if (hits.length) return hits;
+      }
+    } catch (err) {
+      if ((err as Error).name === 'AbortError') throw err;
+    }
+  }
+  return openLibrary(query, signal);
 }
 
 /** Fields to set when a book moves to a new status. */
