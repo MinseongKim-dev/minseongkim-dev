@@ -30,7 +30,7 @@ export function ProjectCards({ projects }: { projects: ProjectSummary[] }) {
   return (
     <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {projects.map((p) => {
-        const h = health(p.last_activity_at, today);
+        const h = health(p.lastCommitAt, today);
         const marks = dayMarks(p.events, start, 28);
         const deployFailed = p.lastDeploy && ['error', 'failure', 'canceled'].includes(p.lastDeploy.status ?? '');
         return (
@@ -38,7 +38,7 @@ export function ProjectCards({ projects }: { projects: ProjectSummary[] }) {
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="truncate text-[17px] font-black">{p.name}</div>
-                <div className="text-xs text-subtle-foreground">마지막 활동 {timeAgo(p.last_activity_at)}</div>
+                <div className="text-xs text-subtle-foreground">마지막 커밋 {timeAgo(p.lastCommitAt)}</div>
               </div>
               <Badge tone={h.tone}>{h.label}</Badge>
             </div>

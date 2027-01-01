@@ -244,17 +244,17 @@ export function TodayPage() {
         return {
           eyebrow: 'BUILDING NOW',
           line1: active ? `${active.name},` : '진행 중인 프로젝트,',
-          line2: active ? `${timeAgo(active.last_activity_at)} 마지막 작업.` : '곧 여기 모여요.',
+          line2: !active ? '곧 여기 모여요.' : active.lastCommitAt ? `${timeAgo(active.lastCommitAt)} 마지막 커밋.` : '커밋 기록이 아직 없어요.',
           sub: active
             ? stale.length > 0
               ? `2주 넘게 멈춘 프로젝트가 ${stale.length}개 있어요: ${stale.map((p) => p.name).join(', ')}.`
-              : `추적 중인 프로젝트 ${projects.length}개가 모두 2주 안에 움직였어요.`
+              : `추적 중인 프로젝트 ${projects.length}개 모두 2주 안에 커밋했어요.`
             : '프로젝트 화면에서 저장소를 추가하면 최근 커밋과 배포 상태가 이 배너에 떠요.',
           cta: { label: '프로젝트 보기', to: '/app/projects' },
           cards: projects.slice(0, 2).map((p) => ({
             tag: p.lastDeploy?.status === 'error' ? 'DEPLOY FAILED' : p.stale ? 'STALE' : 'ACTIVE',
             title: p.name,
-            meta: p.lastCommit ? p.lastCommit.title : `마지막 활동 ${timeAgo(p.last_activity_at)}`,
+            meta: p.lastCommit ? p.lastCommit.title : '커밋 기록 없음',
           })),
         };
       })(),
@@ -355,7 +355,7 @@ export function TodayPage() {
                 <div className="flex flex-col gap-1.5 px-5 pt-4 pb-5">
                   <span className="text-lg font-black">{p.name}</span>
                   <span className="truncate text-sm">{p.lastCommit?.title ?? '아직 수집 전'}</span>
-                  <span className="text-[13px] text-muted-foreground">마지막 활동 {timeAgo(p.last_activity_at)}</span>
+                  <span className="text-[13px] text-muted-foreground">마지막 커밋 {timeAgo(p.lastCommitAt)}</span>
                 </div>
               </li>
             ))}

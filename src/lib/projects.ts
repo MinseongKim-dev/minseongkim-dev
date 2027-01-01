@@ -1,4 +1,7 @@
 import { addDays } from '@/lib/time';
+import type { ProjectEvent, ProjectSummary, TrackedProject } from '@/shared/stores/collector.store';
+
+const STALE_DAYS = 14;
 
 export interface DayMark {
   date: string; // YYYY-MM-DD
@@ -58,11 +61,32 @@ export function level(n: number): 0 | 1 | 2 | 3 | 4 {
   return 4;
 }
 
-/** Project health in one word: 진행 중, 주춤, 멈춤, or 수집 전. */
-export function health(lastActivity: string | null, today: string): { label: string; tone: 'success' | 'neutral' | 'danger' } {
-  if (!lastActivity) return { label: '수집 전', tone: 'neutral' };
-  const idle = Math.round((Date.parse(`${today}T00:00:00`) - Date.parse(`${dayOf(lastActivity)}T00:00:00`)) / 86_400_000);
+/** Project health from the last commit: 진행 중, 주춤, 멈춤, or 수집 전. */
+export function health(lastCommitAt: string | null, today: string): { label: string; tone: 'success' | 'neutral' | 'danger' } {
+  if (!lastCommitAt) return { label: '수집 전', tone: 'neutral' };
+  const idle = Math.round((Date.parse(`${today}T00:00:00`) - Date.parse(`${dayOf(lastCommitAt)}T00:00:00`)) / 86_400_000);
   if (idle <= 7) return { label: '진행 중', tone: 'success' };
   if (idle <= 14) return { label: '주춤', tone: 'neutral' };
   return { label: '멈춤', tone: 'danger' };
+}
+
+/** Project rows with their newest commit, deploy and CI, newest commit first. */
+export function summarize(projects: TrackedProject[], events: ProjectEvent[]): ProjectSummary[] {
+  const now = Date.now();
+  return projects.map((p) => {
+    const mine = events.filter((e) => e.project_id === p.id);
+    const first = (kind: ProjectEvent['kind']) => mine.find((e) => e.kind === kind);
+    const lastCommit = first('commit');
+    const last = lastCommit ? new Date(lastCommit.occurred_at).getTime() : 0;
+    return {
+      ...p,
+      lastCommit,
+      lastCommitAt: lastCommit?.occurred_at ?? null,
+      lastDeploy: first('deploy'),
+      lastCi: first('ci'),
+      openPrs: mine.filter((e) => e.kind === 'pr' && (e.status === 'open' || e.status === 'draft')).length,
+      stale: last > 0 && now - last > STALE_DAYS * 86_400_000,
+      events: mine,
+    };
+  }).sort((a, b) => (b.lastCommitAt ?? '').localeCompare(a.lastCommitAt ?? ''));
 }

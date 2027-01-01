@@ -15,6 +15,7 @@ const project: ProjectSummary = {
   is_public: true,
   last_activity_at: iso(today),
   openPrs: 1,
+  lastCommitAt: iso(today),
   stale: false,
   events: [
     { project_id: 'p1', source: 'github', kind: 'commit', title: 'feat: 내 서재', url: null, status: null, occurred_at: iso(today) },
