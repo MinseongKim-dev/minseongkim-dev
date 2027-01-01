@@ -14,6 +14,7 @@ const NAV = [
   { to: '/app/plan', label: '주간 플랜' },
   { to: '/app/projects', label: '프로젝트' },
   { to: '/app/goals', label: '목표·자격증' },
+  { to: '/app/library', label: '내 서재' },
   { to: '/app/career', label: '커리어' },
 ];
 
