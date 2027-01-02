@@ -25,10 +25,10 @@ export const PACE_LABEL: Record<Pace, string> = {
   none: '목표일 없음',
 };
 
-/** Ahead when at or past the expected mark, behind when more than 15 points short. */
+/** Ahead when past the expected mark, behind when more than 15 points short, otherwise close (a goal added today reads close). */
 export function pace(progress: number, expected: number | null): Pace {
   if (expected == null) return 'none';
-  if (progress >= expected) return 'ahead';
+  if (progress > expected) return 'ahead';
   return expected - progress > 15 ? 'behind' : 'close';
 }
 

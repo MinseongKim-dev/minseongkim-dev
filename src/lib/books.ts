@@ -97,7 +97,8 @@ export async function searchBooks(q: string, signal?: AbortSignal): Promise<Book
 export function statusPatch(book: Pick<Book, 'startedAt' | 'finishedAt'>, status: BookStatus, today: string): BookPatch {
   if (status === 'completed') return { status, progress: 100, finishedAt: book.finishedAt ?? today, startedAt: book.startedAt ?? today };
   if (status === 'reading') return { status, startedAt: book.startedAt ?? today, finishedAt: null };
-  return { status, finishedAt: null };
+  // Back to the wish list: it hasn't been started yet, so drop the start date and progress too.
+  return { status, finishedAt: null, startedAt: null, progress: null };
 }
 
 export interface YearStats {

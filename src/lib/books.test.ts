@@ -47,6 +47,9 @@ describe('statusPatch', () => {
   it('clears the finish date when reading again', () => {
     expect(statusPatch({ finishedAt: '2026-12-01' }, 'reading', '2027-01-01')).toEqual({ status: 'reading', startedAt: '2027-01-01', finishedAt: null });
   });
+  it('clears start date and progress when moved back to the wish list', () => {
+    expect(statusPatch({ startedAt: '2027-01-02' }, 'wishlist', '2027-01-02')).toEqual({ status: 'wishlist', finishedAt: null, startedAt: null, progress: null });
+  });
 });
 
 describe('yearStats', () => {
