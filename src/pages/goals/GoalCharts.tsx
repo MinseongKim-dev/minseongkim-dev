@@ -59,9 +59,9 @@ export function GoalBullets({ goals, loading, today }: { goals: LearningGoal[]; 
                   aria-label={`${g.title} ${g.progress}%${expected != null ? `, 오늘 기준 ${expected}%` : ''}`}
                   className="relative h-3 overflow-hidden rounded-full"
                 >
-                  <div className="absolute inset-y-0 left-0 w-1/2 bg-muted" />
-                  <div className="absolute inset-y-0 left-1/2 w-[30%] bg-input" />
-                  <div className="absolute inset-y-0 left-[80%] w-[20%] bg-border" />
+                  <div className="absolute inset-y-0 left-0 w-1/2 bg-border" />
+                  <div className="absolute inset-y-0 left-1/2 w-[30%] bg-input/60" />
+                  <div className="absolute inset-y-0 left-[80%] w-[20%] bg-input" />
                   <div
                     className="absolute top-1/2 left-0 h-1.5 -translate-y-1/2 rounded-full bg-primary transition-[width] duration-500 motion-reduce:transition-none"
                     style={{ width: `${g.progress}%` }}

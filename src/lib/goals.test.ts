@@ -24,6 +24,10 @@ describe('pace', () => {
     expect(pace(30, 50)).toBe('behind');
     expect(pace(30, null)).toBe('none');
   });
+  it('reads a goal added today as close, not ahead', () => {
+    expect(pace(0, 0)).toBe('close');
+    expect(pace(50, 50)).toBe('close');
+  });
 });
 
 describe('certRoadmap', () => {
