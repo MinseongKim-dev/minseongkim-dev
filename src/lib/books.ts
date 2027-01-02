@@ -139,3 +139,11 @@ export function bookYears(books: Book[], current: number): number[] {
   }
   return [...set].sort((a, b) => b - a);
 }
+
+/** Books on one shelf tab whose title or author contains the query, newest first. */
+export function filterShelf(books: Book[], tab: BookStatus | 'all', query: string): Book[] {
+  const q = query.trim().toLowerCase();
+  return books
+    .filter((b) => (tab === 'all' || b.status === tab) && (!q || b.title.toLowerCase().includes(q) || (b.author ?? '').toLowerCase().includes(q)))
+    .sort((a, b) => (b.finishedAt ?? b.startedAt ?? b.createdAt ?? '').localeCompare(a.finishedAt ?? a.startedAt ?? a.createdAt ?? ''));
+}

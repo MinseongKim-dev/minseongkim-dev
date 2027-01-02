@@ -34,7 +34,9 @@ export function useTimelineItems(): { items: TimelineItem[]; notReady: boolean }
         label: '할 일',
         origin: 'task',
         url: null,
-        onDone: async () => toggleTask(t.id, true),
+        onDone: async () => {
+          await toggleTask(t.id, true);
+        },
       }));
     const fromDeadlines: TimelineItem[] = deadlines
       .filter((d) => !d.done)

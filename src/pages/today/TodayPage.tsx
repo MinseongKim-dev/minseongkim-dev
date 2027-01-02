@@ -15,6 +15,8 @@ import { ProgressRing } from '@/shared/ui/ProgressRing';
 import { HabitGrid } from '@/shared/ui/HabitGrid';
 import { QuickPlan } from '@/shared/ui/QuickPlan';
 import { useHabitsStore } from '@/shared/stores/habits.store';
+import { useToastStore } from '@/shared/stores/toast.store';
+import { useCountUp } from '@/shared/hooks/useCountUp';
 import { useTimelineItems } from '@/shared/hooks/useTimelineItems';
 
 const DAY_START = 9;
@@ -132,6 +134,8 @@ function TodayHeader({ done, total, today }: { done: number; total: number; toda
   const [glow, setGlow] = useState({ n: 0, last: done });
   if (done !== glow.last) setGlow({ n: done > glow.last ? glow.n + 1 : glow.n, last: done });
   const ratio = total > 0 ? done / total : 0;
+  const yearShown = useCountUp(year.percent);
+  const ratioShown = useCountUp(Math.round(ratio * 100));
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-5">
@@ -145,7 +149,7 @@ function TodayHeader({ done, total, today }: { done: number; total: number; toda
         <p className="font-heading text-2xl font-black tracking-[-0.02em] md:text-[28px]">오늘도, 한 칸씩 쌓는 중.</p>
         <div className="flex items-center gap-3 text-sm text-muted-foreground">
           <span>
-            {year.year}년의 <b className="font-eyebrow font-bold text-foreground">{year.percent}%</b>가 지났어요
+            {year.year}년의 <b className="font-eyebrow font-bold text-foreground">{yearShown}%</b>가 지났어요
           </span>
           <span className="h-1.5 w-24 overflow-hidden rounded-full bg-border" aria-hidden>
             <span className="block h-full rounded-full bg-primary" style={{ width: `${year.percent}%` }} />
@@ -163,7 +167,7 @@ function TodayHeader({ done, total, today }: { done: number; total: number; toda
           label={`오늘 체크 ${total}개 중 ${done}개`}
           className={glow.n > 0 ? 'animate-glow' : undefined}
         >
-          <span className="font-eyebrow text-lg font-bold">{Math.round(ratio * 100)}%</span>
+          <span className="font-eyebrow text-lg font-bold">{ratioShown}%</span>
         </ProgressRing>
       </div>
     </header>
@@ -172,6 +176,7 @@ function TodayHeader({ done, total, today }: { done: number; total: number; toda
 
 export function TodayPage() {
   const { items: tasks, fetch: fetchTasks, toggle } = useTasksStore();
+  const toast = useToastStore((s) => s.add);
   const { items: events, fetch: fetchEvents } = useEventsStore();
   const { projects, fetch: fetchProjects } = useCollectorStore();
   const fetchDeadlines = useDeadlinesStore((s) => s.fetch);
@@ -272,7 +277,13 @@ export function TodayPage() {
           <span className="text-[15px] font-black text-primary">지금 할 일</span>
           <span className="hidden h-[18px] w-px bg-border sm:block" aria-hidden />
           <span className="min-w-0 flex-1 truncate text-base font-bold">{focus.title}</span>
-          <Button size="sm" onClick={() => toggle(focus.id, true)}>
+          <Button
+            size="sm"
+            onClick={async () => {
+              const title = focus.title;
+              if (await toggle(focus.id, true)) toast(`'${title}' 완료했어요`, 'success');
+            }}
+          >
             완료로 표시
           </Button>
         </div>

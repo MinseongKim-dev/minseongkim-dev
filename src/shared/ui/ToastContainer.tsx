@@ -1,62 +1,43 @@
-import { X, CheckCircle2, AlertCircle, Info } from 'lucide-react';
+import { X, AlertCircle, Info } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { useToastStore, type ToastLevel } from '../stores/toast.store';
+import { DrawCheck } from './DrawCheck';
 
-// Inject animation keyframe once
-if (typeof document !== 'undefined' && !document.getElementById('node-toast-anim')) {
-  const s = document.createElement('style');
-  s.id = 'node-toast-anim';
-  s.textContent = '@keyframes toastIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}';
-  document.head.appendChild(s);
-}
-
-const C = {
-  bg2: 'var(--bg2)', t0: 'var(--t0)', t1: 'var(--t1)',
-  blue: '#3B8EF0', teal: '#00CCA0', rose: '#F05472',
-};
-const font = '"Space Grotesk", system-ui, sans-serif';
-
-const LEVEL_CONFIG: Record<ToastLevel, { color: string; icon: React.ReactNode }> = {
-  error:   { color: C.rose,  icon: <AlertCircle size={15} /> },
-  success: { color: C.teal,  icon: <CheckCircle2 size={15} /> },
-  info:    { color: C.blue,  icon: <Info size={15} /> },
+const ICON: Record<ToastLevel, React.ReactNode> = {
+  success: <DrawCheck className="h-4 w-4" />,
+  error: <AlertCircle size={16} aria-hidden />,
+  info: <Info size={16} aria-hidden />,
 };
 
+const TONE: Record<ToastLevel, string> = {
+  success: 'bg-success-muted text-success',
+  error: 'bg-danger-muted text-danger',
+  info: 'bg-muted text-muted-foreground',
+};
+
+/** Short notes that rise at the bottom and leave after a few seconds. */
 export function ToastContainer() {
   const { toasts, dismiss } = useToastStore();
   if (!toasts.length) return null;
 
   return (
-    <div style={{
-      position: 'fixed', bottom: 96, right: 24, zIndex: 9999,
-      display: 'flex', flexDirection: 'column', gap: 8, pointerEvents: 'none',
-    }}>
-      {toasts.map(({ id, level, message }) => {
-        const { color, icon } = LEVEL_CONFIG[level];
-        return (
-          <div key={id} style={{
-            display: 'flex', alignItems: 'flex-start', gap: 10,
-            background: C.bg2,
-            border: `1px solid ${color}35`,
-            borderLeft: `3px solid ${color}`,
-            borderRadius: 10, padding: '12px 14px',
-            boxShadow: `0 8px 32px rgba(0,0,0,0.5), 0 0 0 1px ${color}18`,
-            fontFamily: font, minWidth: 260, maxWidth: 360,
-            pointerEvents: 'all',
-            animation: 'toastIn 0.2s ease forwards',
-          }}>
-            <span style={{ color, flexShrink: 0, marginTop: 1, display: 'flex' }}>{icon}</span>
-            <p style={{ flex: 1, color: C.t0, fontSize: 13, lineHeight: 1.5, margin: 0 }}>
-              {message}
-            </p>
-            <button
-              onClick={() => dismiss(id)}
-              style={{ color: C.t1, cursor: 'pointer', display: 'flex', flexShrink: 0, marginTop: 1 }}
-            >
-              <X size={13} />
-            </button>
-          </div>
-        );
-      })}
+    <div
+      role="status"
+      aria-live="polite"
+      className="pointer-events-none fixed inset-x-0 bottom-24 z-[9999] flex flex-col items-center gap-2 px-4"
+    >
+      {toasts.map(({ id, level, message }) => (
+        <div
+          key={id}
+          className="animate-rise pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-xl border border-border bg-card py-2.5 pr-2 pl-3 text-sm text-foreground shadow-[0_12px_32px_rgba(0,0,0,0.35)]"
+        >
+          <span className={cn('grid size-7 shrink-0 place-items-center rounded-full', TONE[level])}>{ICON[level]}</span>
+          <p className="min-w-0 flex-1 leading-snug">{message}</p>
+          <button type="button" onClick={() => dismiss(id)} aria-label="알림 닫기" className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted">
+            <X size={14} aria-hidden />
+          </button>
+        </div>
+      ))}
     </div>
   );
 }

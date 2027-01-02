@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Plus, Trash2, BookOpen, Target, Clock, Layers, RotateCcw } from 'lucide-react';
 import { useLearningStore, type BookStatus } from '../../shared/stores/learning.store';
 import { useWindowSize } from '../../shared/hooks/useWindowSize';
+import { GoalCharts } from '@/pages/goals/GoalCharts';
 
 const C = {
   bg1: 'var(--bg1)', bg2: 'var(--bg2)', bg3: 'var(--bg3)',
@@ -254,6 +255,7 @@ export function LearningView() {
         {/* Goals tab */}
         {tab === 'goals' && (
           <>
+            <GoalCharts goals={goals} loading={loading} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 14 }}>
               {goals.map((g) => (
                 <div key={g.id} style={{ background: C.bg2, border: `1px solid ${C.b1}`, borderRadius: 10, padding: '14px 16px' }}>
